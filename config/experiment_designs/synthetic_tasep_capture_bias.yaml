@@ -1,0 +1,13 @@
+# New collection: never overwrite the historical, mean-normalized K captures.
+study_id: synthetic_tasep_capture_no_product_normalization_v1
+capture_design: Datasets/Synthetic_capture_data/design.yaml
+capture_coefficients: Datasets/Synthetic_capture_data/bias_profile/coefficients.json
+occupancy_replicates: Datasets/Synthetic_data/artificial_ground_truth_tasep_occupancy_replicates.parquet
+# Historical TASEP units BEFORE capture only. Alternative: raw_occupancy.
+occupancy_scale: mean_one_before_capture
+# In the default convention these are incoming expected reads per codon,
+# NOT outgoing depths. With raw_occupancy they are reads per occupancy unit.
+exposures: [0.25, 2.0, 20.0]
+replica_exposures: [1.0, 1.0]
+count_seed: 42
+nb2_alpha: 0.1

@@ -1,0 +1,13 @@
+{
+  "claim_id": "CAPTURE_REFERENCE_WEIGHT_ORACLE_20261007",
+  "mathematics": {
+    "assertion_tested": "Quantify how much fixed reference weights can reduce the shared centered-log capture residual in the four mechanism panels and joint-sixteen oracle, without training a new model.",
+    "coefficient_domain": "Float64, positive saved expected profiles. Convex quadratic optimization with analytic gradient and numerical KKT verification.",
+    "conventions": "1,920 saved test transcripts, equal transcript mass. Primary mask excludes first five and last six modeled codons. Fixed weights optimized on known test oracles: a deliberately optimistic diagnostic, not a held-out performance estimate. Same weights also evaluated on full support.",
+    "inputs": ["Joint-sixteen saved expected-profile oracle and split", "Saved capture design and library order", "Unchanged model source and previous validated reference utilities"],
+    "bounds": {"transcripts": 1920, "panels": 5, "maximum_libraries": 16, "supports": 2, "weight_rules": 3, "kkt_absolute_tolerance": 0.000002, "identity_tolerance": 0.000000000002},
+    "non_claims": ["Oracle-selected weights use the known test biological target; not a deployable real-data procedure or fair learned-model result.", "No simulation, count resampling, model training or changes to existing predictions.", "The affine relaxation may use negative weights and is only a lower bound, not a permitted reference.", "Numerical positive definiteness and optimizer checks are finite-cohort evidence, not an interval-certified universal proof."]
+  },
+  "software": [{"name": "Python", "version": "3.12.3"}, {"name": "NumPy", "version": "2.4.3"}, {"name": "SciPy", "version": "1.17.1"}, {"name": "pandas", "version": "3.0.1"}, {"name": "PyArrow", "version": "23.0.1"}],
+  "randomness": {"used": false, "generator": "", "seed": null}
+}

@@ -1,0 +1,19 @@
+{
+  "claim_id": "CAPTURE_MASSFREE_MATCHED_SETUP_CHECKS_20261005",
+  "mathematics": {
+    "assertion_tested": "Frozen source configurations change scientifically only in mass_conservation; disk-backed scoring retains raw product mass and identical supports; equal-log centering retains gamma gradients; finite normalization/mass-inequality fixtures and same-output-root isolation pass.",
+    "coefficient_domain": "Float64 analytic diagnostic fixtures and float32 PyTorch gradient fixtures; integer identities and transcript coordinates.",
+    "conventions": "No training results are generated. Tiny prediction exports are fabricated test fixtures. The positive mean-one shared profile and equal cross-library log-gamma constraint imply average product mass at least one; finite fixtures test the implementation, not the general inequality proof.",
+    "inputs": ["Tests/test_synthetic_capture_massfree.py", "Tests/test_synthetic_capture_gamma_diagnostics.py", "Tests/test_gamma_centering.py", "Tests/test_synthetic_capture_experiments.py"],
+    "bounds": {"mass_ablation_fixture_libraries": 2, "mass_ablation_fixture_transcripts": 2, "mass_ablation_fixture_codons": 3, "fixture_bootstrap_draws": 20, "scientific_training_runs": 0},
+    "non_claims": ["Does not establish improved K recovery.", "Does not establish GPU execution or performance.", "No model simulations are regenerated; no new trained model is produced."]
+  },
+  "software": [
+    {"name": "Python", "version": "3.12.3"},
+    {"name": "NumPy", "version": "2.4.3"},
+    {"name": "PyTorch", "version": "2.10.0+cu128"},
+    {"name": "PyArrow", "version": "23.0.1"},
+    {"name": "SciPy", "version": "1.17.1"}
+  ],
+  "randomness": {"used": true, "generator": "NumPy PCG64 fixture bootstrap; PyTorch fixture parameters where used", "seed": 42}
+}

@@ -1,0 +1,13 @@
+{
+  "claim_id": "TASEP_CAPTURE_FIXED_SIZE_MIXED_DEPTH_20261010",
+  "mathematics": {
+    "assertion_tested": "Measure how heterogeneous incoming exposures change replica, setting and family averaging against q_hat and K. Compare raw pooling with known-exposure adjustment and quantify input/pooled zero fractions, Spearman, PCC and peak recovery.",
+    "coefficient_domain": "IEEE754 float64; saved integer counts; average ranks for ties. Y/E pooled counts use exact integer numerators with inverse-exposure weights80,10,1 in common units1/20, dividing only after pooling to preserve rational ties.",
+    "conventions": "Four deterministic exposure assignments, one saved depth per setting/replica. Rotations0..2 assign (family+setting+rotation) mod3 to both replicas; fourth panel uses successive depths within pairs. Exactly32 biased count vectors per panel. Two methods: raw arithmetic hierarchy and Y/E then identical arithmetic hierarchy. Preserve post-capture yield. Common complete-fragment interior mask. Same metrics as authenticated uniform-depth hierarchy; scale-invariant individual/pair scores reused only when valid. Separate conditional generating means from counts. Transcript medians/IQR and paired changes; zeros never filtered. No fitted or truth-dependent exposure assignments.",
+    "inputs": ["Saved Synthetic_tasep_capture_data counts and capture generator", "Authenticated prior hierarchy metric files", "Common q_hat, K, sequences, and existing transcript test split"],
+    "bounds": {"transcripts":19290,"exposures":[0.25,2,20],"bias_families":4,"settings_per_family":4,"biological_realizations":2,"mixed_panels":4,"count_vectors_per_panel":32,"methods":2,"layers":2,"targets":2,"pooled_profiles":21,"workers":4},
+    "non_claims": ["Not a calibrated real Ribo-seq sparsity/abundance model", "No independent biological samples added", "Exposure rotations are not independent statistical repeats or model seeds", "No neural model trained or changed", "No universal proof of averaging failure or learned gamma advantage", "Y/E uses known synthetic exposure, not an empirically validated real-data size factor", "No equal-total-read-budget comparison", "Noise-free means conditional on the saved q1,q2 are not the high-exposure limit of fixed-dispersion NB2 draws"]
+  },
+  "software": [{"name":"python","version":"3.12.3"},{"name":"numpy","version":"2.4.3"},{"name":"scipy","version":"1.17.1"},{"name":"pandas","version":"3.0.1"},{"name":"pyarrow","version":"23.0.1"},{"name":"pyyaml","version":"6.0.3"}],
+  "randomness": {"used":false,"generator":"","seed":null}
+}

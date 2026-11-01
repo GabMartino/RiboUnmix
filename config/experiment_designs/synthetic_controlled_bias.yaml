@@ -1,0 +1,28 @@
+# First controlled synthetic mechanism experiment. One model initialization only.
+# The count RNG has independent streams for each transcript/dataset/replica; it
+# is not a sweep over model seeds. Prepare this design once before GPU training.
+study_id: synthetic_controlled_bias_v1
+training_seed: 42
+split_seed: 42
+count_seed: 42
+max_cds_codons: 4000
+test_fraction: 0.10
+validation_fraction: 0.10
+nominal_reads_per_codon: 2.0
+count_replicas: 2
+nb2_alpha: 0.1
+bias_log_strength: 0.5
+regimes:
+  - {name: no_bias, kind: no_bias}
+  - {name: complementary, kind: complementary}
+  - {name: partial_cancellation, kind: unbalanced, kappa: 0.5}
+  - {name: common_artifact, kind: shared_artifact, lambda: 0.5}
+arms:
+  - full_original
+  - full_normalized
+  - gamma_unity
+inputs:
+  sequences: Datasets/data/sequence/MANE.selection.sequence_embeddings_with_css.parquet
+  gene_map: Datasets/data/sequence/MANE.selection.cds_codons.parquet
+  occupancy: Datasets/Synthetic_data/artificial_ground_truth_tasep_occupancy_replicates.parquet
+  training_config: config/config_ribounmix_synthetic.yaml

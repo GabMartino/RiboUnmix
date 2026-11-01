@@ -1,0 +1,121 @@
+{
+  "checked_at": "2026-09-30",
+  "scope": "Targeted primary-literature and author-code review of Ribo-seq observation biases and simulators, with a second pass for 2024–2026 methods. This is not an exhaustive state-of-the-art ranking.",
+  "queries": [
+    "ribosome profiling simulation biases simRiboSeq simulation 2024 2025 2026",
+    "ribosome profiling sequence bias simulator RiboBA simulation length nuclease ligation",
+    "choros ribosome 2025 2026 bias",
+    "Ribonuclease selection for ribosome profiling",
+    "Hussmann Understanding biases ribosome profiling experiments 2015",
+    "Streamlined and sensitive mono- and di-ribosome profiling",
+    "RiboBA 712439 bioRxiv"
+  ],
+  "search_sources": ["Web search", "PubMed Central", "Journal and institutional author copies", "Author GitHub repositories"],
+  "independence": "Both search passes and all interpretation were performed by the same agent; no independent literature reviewer.",
+  "cache_status": "Full papers and external code were read through tools but not retained locally. This file records bibliographic information, source locators, extraction scope, and interpretation limits.",
+  "records": [
+    {
+      "id": "choros2023",
+      "authors": "Amanda Mok; Robert Tunney; Gaston Benegas; Edward W. J. Wallace; Liana F. Lareau",
+      "title": "choros: correction of sequence-based biases for accurate quantification of ribosome profiling data",
+      "doi": "10.1101/2023.02.21.529452",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9980091/",
+      "version": "bioRxiv preprint posted 22 February 2023; no later peer-reviewed version verified in this search",
+      "sections_checked": "Methods: regression model, overview, data simulation; results on simulated biases; description of technical corrections",
+      "status": "Primary preprint: mechanism model and simulated validation",
+      "supports": "Length-dependent fragment boundaries, end-sequence terms, length-by-end interactions, continuous GC covariate, and availability of simRiboSeq/choros.",
+      "caveats": "GC is used as a proxy; fitted associations do not by themselves identify causal bias. Yeast-based parameter values are not directly calibrated human capture efficiencies. Correction of observed reads does not establish unbiased q for unobserved positions."
+    },
+    {
+      "id": "simRiboSeq_code",
+      "authors": "Amanda Mok and the simRiboSeq authors",
+      "title": "simRiboSeq author implementation",
+      "url": "https://github.com/lareaulab/simRiboSeq",
+      "version": "master commit ebf6ba0606ac9993dba73204efc82b6b3a6ab7b7, 29 March 2022; retrieved 30 September 2026",
+      "sections_checked": "R/simulate_footprints.R; R/simulate_ribosome_distribution.R",
+      "file_blobs": {"R/simulate_footprints.R": "c3a2eeee8155aba234a4bbcaf2b227123c1247ab", "R/simulate_ribosome_distribution.R": "100446d9aab84d13b9df8579cabe5a83ff4e50f5"},
+      "status": "Primary executable-source inspection; package was not installed or run",
+      "supports": "simulate_profiles accepts arbitrary per-position probability vectors pis. Footprints sample two digestion lengths; ligate and circularize apply Bernoulli retention by end sequence. The wrapper replenishes retained fragments to a fixed total library size.",
+      "caveats": "A-site coordinates differ from this project's P-site coordinates. UTR padding and per-transcript depth need explicit adaptation. Fixed library size does not preserve each transcript's depth. A function RT exists but is not called by the inspected simulate_footprints wrapper; non-templated additions require an explicit call or extension. It uses multinomial allocation, not the project's independent NB2 observation law."
+    },
+    {
+      "id": "lecanda2016",
+      "authors": "Aitor Lecanda; Bastian S. Nilges; Pranav Sharma; Danny D. Nedialkova; Janina Schwarz; Juan M. Vaquerizas; Sebastian A. Leidel",
+      "title": "Dual randomization of oligonucleotides to reduce the bias in ribosome-profiling libraries",
+      "doi": "10.1016/j.ymeth.2016.07.011",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5024760/",
+      "version": "Methods 107:89–97, 2016",
+      "sections_checked": "Sections 3–7: protocol comparison, fixed versus randomized linkers, duplicates, input dilution, underrepresented triplets/four-mers",
+      "status": "Peer-reviewed primary experimental evidence",
+      "supports": "Real capture losses for specific 3-prime triplets and four-mers; protocol mixtures; UMI-defined PCR duplicates and low-input effects. GSE84746 is a candidate calibration dataset.",
+      "caveats": "The early dual-ligation/circularization comparison used matched conditions but different extracts. The later fixed/randomized comparison splits independent extracts into multiple libraries. Ten extra PCR cycles alone did not increase duplicates in that test."
+    },
+    {
+      "id": "gerashchenko2017",
+      "authors": "Maxim V. Gerashchenko; Vadim N. Gladyshev",
+      "title": "Ribonuclease selection for ribosome profiling",
+      "doi": "10.1093/nar/gkw822",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5314788/",
+      "verified_copy": "https://dash.harvard.edu/server/api/core/bitstreams/7312037e-1e68-6bd4-e053-0100007fdf3b/content",
+      "version": "Nucleic Acids Research 45(2):e6, 2017; published online 15 September 2016",
+      "sections_checked": "Methods, footprint characteristics, transcript coverage, discussion; author-repository PDF pages 3–8",
+      "status": "Peer-reviewed primary experimental evidence",
+      "supports": "Nuclease-specific cleavage preferences and footprint length distributions, and distinct local profiles despite similar gene totals. GSE82220 provides nuclease comparisons.",
+      "caveats": "RNase A/S7/T1 yeast libraries share a frozen-cell batch; RNase I was from an independent batch. Tissue-specific ribosome degradation is not a universal property of all human protocols."
+    },
+    {
+      "id": "hussmann2015",
+      "authors": "Jeffrey A. Hussmann; Stephanie Patchett; Arlen Johnson; Sara Sawyer; William H. Press",
+      "title": "Understanding Biases in Ribosome Profiling Experiments Reveals Signatures of Translation Dynamics in Yeast",
+      "doi": "10.1371/journal.pgen.1005732",
+      "url": "https://journals.plos.org/plosgenetics/article?id=10.1371/journal.pgen.1005732",
+      "version": "PLOS Genetics 11(12):e1005732, 11 December 2015",
+      "sections_checked": "Abstract, introduction, downstream waves and inhibitor-induced changes",
+      "status": "Peer-reviewed primary experimental and mechanistic evidence",
+      "supports": "Cycloheximide can redistribute ribosomes by altered elongation dynamics, rather than simply change independent capture efficiencies.",
+      "caveats": "Evidence concerns yeast CHX experiments; it is not a fitted universal human positional-shift kernel."
+    },
+    {
+      "id": "ferguson2023",
+      "authors": "Lucas Ferguson et al.",
+      "title": "Streamlined and sensitive mono- and di-ribosome profiling in yeast and human cells",
+      "doi": "10.1038/s41592-023-02028-1",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/37783882/",
+      "version": "Nature Methods 20:1704–1715, November 2023; online 2 October 2023",
+      "sections_checked": "Primary abstract and indexed primary full-text sections on P1/OTTR and size selection",
+      "status": "Peer-reviewed primary experimental evidence; full-page browser access intermittent",
+      "supports": "Modern P1/OTTR protocols change recovery biases and footprint populations; protocol diversity includes changes in the captured ribosome states.",
+      "caveats": "Different monosome/disome populations can imply different biological observands, so protocol diversity is not automatically pure multiplicative technical bias."
+    },
+    {
+      "id": "riboba2026_code",
+      "authors": "Junyu Bai; Ruolin Yang",
+      "title": "RiboBA: A Bias-Aware Probabilistic Framework for Robust ORF Identification across Diverse Ribosome Profiling Protocols",
+      "doi": "10.64898/2026.03.17.712439",
+      "url": "https://github.com/Bai-JunYu/RiboBA",
+      "version": "Author README cites a bioRxiv preprint posted 19 March 2026; source tree 0738f773ec47572daee72235e6979589d9f04501",
+      "sections_checked": "README.md and man/learn_bias_parameters.Rd (blob 57446d8865dad7cd691467361d18bdbfc2a9f18a)",
+      "status": "Primary author software documentation; full preprint could not be authenticated/read through available browser access",
+      "supports": "A recent implementation estimates ligation and cleavage parameters from mapped footprints; useful candidate source of fitted protocol parameters.",
+      "caveats": "No claims about paper-level performance, simulated accuracy, or superiority are made. ORF detection differs from occupancy recovery."
+    },
+    {
+      "id": "seq2ribo2026",
+      "authors": "Gün Kaynar; Carl Kingsford",
+      "title": "seq2ribo: structure-aware integration of machine learning and simulation to predict ribosome location profiles from RNA sequences",
+      "doi": "10.1093/bioinformatics/btag296",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC13340247/",
+      "version": "Bioinformatics 42(Suppl 1):btag296, 7 July 2026",
+      "sections_checked": "Introduction, sTASEP, polisher training, ablation and discussion",
+      "status": "Peer-reviewed primary computational method",
+      "supports": "Structure-aware biological simulation is a separate extension of simple sequence/codon kinetics.",
+      "caveats": "The polisher learns observed profiles containing unknown technical effects, so its predictions are not certified unbiased latent truth. Its reported metrics have different targets/support and must not be numerically compared with these synthetic results."
+    }
+  ],
+  "coverage_gaps": [
+    "No exhaustive simulator benchmark, systematic review, or global SOTA ranking.",
+    "No protocol coefficients fitted to new experimental data during this task.",
+    "No paper-level claims from RiboBA: the full preprint was inaccessible.",
+    "Published support for a mechanism does not authenticate the current ten synthetic multiplier ranges."
+  ]
+}

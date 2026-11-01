@@ -1,0 +1,18 @@
+{
+  "claim_id": "CAPTURE_REFERENCE_IDENTIFIABILITY_20261007",
+  "mathematics": {
+    "assertion_tested": "Determine whether the observed K recovery gap matches the known reference-target mismatch; audit saved gamma clipping and centered-log reconstruction identities.",
+    "coefficient_domain": "Float64 deterministic calculations on exact saved positive profiles and coordinates.",
+    "conventions": "K is the direct capture-generator target; h=N(K*c); H=N(geometric mean h). N here denotes explicit division by positional mean in code, not an additional profile-scoring normalization. Correlation bounds apply per transcript, not to substituted cohort medians.",
+    "inputs": ["Four saved test-oracle tables", "48 compact L exports", "8 full learned-gamma depth-20 exports", "Saved capture coefficients and design"],
+    "bounds": {"test_transcripts": 1920, "mechanisms": 4, "fitted_models": 48, "full_export_clipping_audits": 8, "application_rss_limit_gib": 4.0},
+    "non_claims": ["No model training or dataset regeneration.", "No unconditional PCC ceiling or model-class-independent impossibility is inferred from oracle agreement.", "Clipping audit at selected checkpoints does not cover every optimization step.", "Finite numerical identity checks complement, not replace, the algebraic derivation."]
+  },
+  "software": [
+    {"name": "Python", "version": "3.12.3"},
+    {"name": "NumPy", "version": "2.4.3"},
+    {"name": "SciPy", "version": "1.17.1"},
+    {"name": "PyArrow", "version": "23.0.1"}
+  ],
+  "randomness": {"used": false, "generator": "", "seed": null}
+}

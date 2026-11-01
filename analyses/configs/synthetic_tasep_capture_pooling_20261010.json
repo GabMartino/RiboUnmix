@@ -1,0 +1,136 @@
+{
+  "claim_id": "TASEP_CAPTURE_ARITHMETIC_POOLING_VS_BIOLOGICAL_PAIR_20261010",
+  "mathematics": {
+    "assertion_tested": "Quantify recovery of q_bar=(q_rep1+q_rep2)/2 by within-library, family, mechanism and cross-mechanism arithmetic means, distinguishing noiseless expected profiles from the 51 saved count tables; compare raw pooling and per-library shape balancing.",
+    "coefficient_domain": "IEEE754 float64; original nonnegative integer counts saved as float64; average ranks for ties.",
+    "conventions": "Primary complete-fragment interior (first5,last6 excluded); full-CDS sensitivity. No post-capture source normalization. Unit-mean evaluation on each selected domain. Strict top10/top5 percent occupancy sites, separately labelled local maxima at prominence0.5,distance3,tolerance2codons, one-to-one matching. Undefined metrics and zero-count profiles retained. Medians/IQRs over transcripts; no pooled-position correlation.",
+    "inputs": [
+      "19,290 saved pairs of TASEP trajectories, sixteen constructed capture views and the unbiased control; shared pair reused across all views",
+      "Fixed pre-existing 1,920 transcript test split for descriptive holdout summaries"
+    ],
+    "bounds": {
+      "transcripts": 19290,
+      "codon_positions": 11214068,
+      "capture_mechanisms": 4,
+      "libraries_per_mechanism": 4,
+      "count_tables": 51,
+      "count_vectors": 1967580,
+      "arithmetic_pool_groups": 32,
+      "incoming_exposures": [
+        0.25,
+        2,
+        20
+      ],
+      "normalization_methods": [
+        "raw_arithmetic",
+        "equal_shape_arithmetic"
+      ],
+      "domains": [
+        "complete_fragment",
+        "full_cds"
+      ]
+    },
+    "non_claims": [
+      "No universal proof that averaging is insufficient for all biases or pooling weights.",
+      "No trained-model or learned-gamma advantage is established.",
+      "Four mechanisms reuse coefficients and the same two biological replicas; not sixteen independent biological signals.",
+      "No matched-read-budget comparison; extra views add independent count noise realizations and unequal yields.",
+      "These synthetic capture coefficients are stress settings, not calibrated laboratory efficiencies.",
+      "Local-peak definition is a documented heuristic."
+    ]
+  },
+  "execution_artifacts": [
+    "analyses/analyze_synthetic_tasep_capture_pooling.py",
+    "Tests/test_synthetic_tasep_capture_pooling.py",
+    "Utils/synthetic_capture_features.py",
+    "Datasets/data/sequence/MANE.selection.cds_codons.parquet",
+    "results/synthetic_controlled_server_seed42_fixedalpha/controlled_bias/transcript_split_manifest.json",
+    "Datasets/Synthetic_tasep_capture_data/manifest.json",
+    "Datasets/Synthetic_tasep_capture_data/bias_profile/coefficients.json",
+    "Datasets/Synthetic_tasep_capture_data/biological_references.parquet",
+    "Datasets/Synthetic_tasep_capture_data/capture_design.yaml",
+    "Datasets/Synthetic_tasep_capture_data/design.yaml",
+    "Datasets/Synthetic_tasep_capture_data/exposure_0p25/artificial_tasep_ground_truth_psite_counts_exposure_0p25.parquet",
+    "Datasets/Synthetic_tasep_capture_data/exposure_0p25/artificial_tasep_proposal1_end_motifs_capture_A1_psite_counts_exposure_0p25.parquet",
+    "Datasets/Synthetic_tasep_capture_data/exposure_0p25/artificial_tasep_proposal1_end_motifs_capture_A2_psite_counts_exposure_0p25.parquet",
+    "Datasets/Synthetic_tasep_capture_data/exposure_0p25/artificial_tasep_proposal1_end_motifs_capture_B1_psite_counts_exposure_0p25.parquet",
+    "Datasets/Synthetic_tasep_capture_data/exposure_0p25/artificial_tasep_proposal1_end_motifs_capture_B2_psite_counts_exposure_0p25.parquet",
+    "Datasets/Synthetic_tasep_capture_data/exposure_0p25/artificial_tasep_proposal2_variable_fragments_capture_A1_psite_counts_exposure_0p25.parquet",
+    "Datasets/Synthetic_tasep_capture_data/exposure_0p25/artificial_tasep_proposal2_variable_fragments_capture_A2_psite_counts_exposure_0p25.parquet",
+    "Datasets/Synthetic_tasep_capture_data/exposure_0p25/artificial_tasep_proposal2_variable_fragments_capture_B1_psite_counts_exposure_0p25.parquet",
+    "Datasets/Synthetic_tasep_capture_data/exposure_0p25/artificial_tasep_proposal2_variable_fragments_capture_B2_psite_counts_exposure_0p25.parquet",
+    "Datasets/Synthetic_tasep_capture_data/exposure_0p25/artificial_tasep_proposal3_length_gc_pair_capture_A1_psite_counts_exposure_0p25.parquet",
+    "Datasets/Synthetic_tasep_capture_data/exposure_0p25/artificial_tasep_proposal3_length_gc_pair_capture_A2_psite_counts_exposure_0p25.parquet",
+    "Datasets/Synthetic_tasep_capture_data/exposure_0p25/artificial_tasep_proposal3_length_gc_pair_capture_B1_psite_counts_exposure_0p25.parquet",
+    "Datasets/Synthetic_tasep_capture_data/exposure_0p25/artificial_tasep_proposal3_length_gc_pair_capture_B2_psite_counts_exposure_0p25.parquet",
+    "Datasets/Synthetic_tasep_capture_data/exposure_0p25/artificial_tasep_proposal4_protocol_families_capture_A1_psite_counts_exposure_0p25.parquet",
+    "Datasets/Synthetic_tasep_capture_data/exposure_0p25/artificial_tasep_proposal4_protocol_families_capture_A2_psite_counts_exposure_0p25.parquet",
+    "Datasets/Synthetic_tasep_capture_data/exposure_0p25/artificial_tasep_proposal4_protocol_families_capture_B1_psite_counts_exposure_0p25.parquet",
+    "Datasets/Synthetic_tasep_capture_data/exposure_0p25/artificial_tasep_proposal4_protocol_families_capture_B2_psite_counts_exposure_0p25.parquet",
+    "Datasets/Synthetic_tasep_capture_data/exposure_2/artificial_tasep_ground_truth_psite_counts_exposure_2.parquet",
+    "Datasets/Synthetic_tasep_capture_data/exposure_2/artificial_tasep_proposal1_end_motifs_capture_A1_psite_counts_exposure_2.parquet",
+    "Datasets/Synthetic_tasep_capture_data/exposure_2/artificial_tasep_proposal1_end_motifs_capture_A2_psite_counts_exposure_2.parquet",
+    "Datasets/Synthetic_tasep_capture_data/exposure_2/artificial_tasep_proposal1_end_motifs_capture_B1_psite_counts_exposure_2.parquet",
+    "Datasets/Synthetic_tasep_capture_data/exposure_2/artificial_tasep_proposal1_end_motifs_capture_B2_psite_counts_exposure_2.parquet",
+    "Datasets/Synthetic_tasep_capture_data/exposure_2/artificial_tasep_proposal2_variable_fragments_capture_A1_psite_counts_exposure_2.parquet",
+    "Datasets/Synthetic_tasep_capture_data/exposure_2/artificial_tasep_proposal2_variable_fragments_capture_A2_psite_counts_exposure_2.parquet",
+    "Datasets/Synthetic_tasep_capture_data/exposure_2/artificial_tasep_proposal2_variable_fragments_capture_B1_psite_counts_exposure_2.parquet",
+    "Datasets/Synthetic_tasep_capture_data/exposure_2/artificial_tasep_proposal2_variable_fragments_capture_B2_psite_counts_exposure_2.parquet",
+    "Datasets/Synthetic_tasep_capture_data/exposure_2/artificial_tasep_proposal3_length_gc_pair_capture_A1_psite_counts_exposure_2.parquet",
+    "Datasets/Synthetic_tasep_capture_data/exposure_2/artificial_tasep_proposal3_length_gc_pair_capture_A2_psite_counts_exposure_2.parquet",
+    "Datasets/Synthetic_tasep_capture_data/exposure_2/artificial_tasep_proposal3_length_gc_pair_capture_B1_psite_counts_exposure_2.parquet",
+    "Datasets/Synthetic_tasep_capture_data/exposure_2/artificial_tasep_proposal3_length_gc_pair_capture_B2_psite_counts_exposure_2.parquet",
+    "Datasets/Synthetic_tasep_capture_data/exposure_2/artificial_tasep_proposal4_protocol_families_capture_A1_psite_counts_exposure_2.parquet",
+    "Datasets/Synthetic_tasep_capture_data/exposure_2/artificial_tasep_proposal4_protocol_families_capture_A2_psite_counts_exposure_2.parquet",
+    "Datasets/Synthetic_tasep_capture_data/exposure_2/artificial_tasep_proposal4_protocol_families_capture_B1_psite_counts_exposure_2.parquet",
+    "Datasets/Synthetic_tasep_capture_data/exposure_2/artificial_tasep_proposal4_protocol_families_capture_B2_psite_counts_exposure_2.parquet",
+    "Datasets/Synthetic_tasep_capture_data/exposure_20/artificial_tasep_ground_truth_psite_counts_exposure_20.parquet",
+    "Datasets/Synthetic_tasep_capture_data/exposure_20/artificial_tasep_proposal1_end_motifs_capture_A1_psite_counts_exposure_20.parquet",
+    "Datasets/Synthetic_tasep_capture_data/exposure_20/artificial_tasep_proposal1_end_motifs_capture_A2_psite_counts_exposure_20.parquet",
+    "Datasets/Synthetic_tasep_capture_data/exposure_20/artificial_tasep_proposal1_end_motifs_capture_B1_psite_counts_exposure_20.parquet",
+    "Datasets/Synthetic_tasep_capture_data/exposure_20/artificial_tasep_proposal1_end_motifs_capture_B2_psite_counts_exposure_20.parquet",
+    "Datasets/Synthetic_tasep_capture_data/exposure_20/artificial_tasep_proposal2_variable_fragments_capture_A1_psite_counts_exposure_20.parquet",
+    "Datasets/Synthetic_tasep_capture_data/exposure_20/artificial_tasep_proposal2_variable_fragments_capture_A2_psite_counts_exposure_20.parquet",
+    "Datasets/Synthetic_tasep_capture_data/exposure_20/artificial_tasep_proposal2_variable_fragments_capture_B1_psite_counts_exposure_20.parquet",
+    "Datasets/Synthetic_tasep_capture_data/exposure_20/artificial_tasep_proposal2_variable_fragments_capture_B2_psite_counts_exposure_20.parquet",
+    "Datasets/Synthetic_tasep_capture_data/exposure_20/artificial_tasep_proposal3_length_gc_pair_capture_A1_psite_counts_exposure_20.parquet",
+    "Datasets/Synthetic_tasep_capture_data/exposure_20/artificial_tasep_proposal3_length_gc_pair_capture_A2_psite_counts_exposure_20.parquet",
+    "Datasets/Synthetic_tasep_capture_data/exposure_20/artificial_tasep_proposal3_length_gc_pair_capture_B1_psite_counts_exposure_20.parquet",
+    "Datasets/Synthetic_tasep_capture_data/exposure_20/artificial_tasep_proposal3_length_gc_pair_capture_B2_psite_counts_exposure_20.parquet",
+    "Datasets/Synthetic_tasep_capture_data/exposure_20/artificial_tasep_proposal4_protocol_families_capture_A1_psite_counts_exposure_20.parquet",
+    "Datasets/Synthetic_tasep_capture_data/exposure_20/artificial_tasep_proposal4_protocol_families_capture_A2_psite_counts_exposure_20.parquet",
+    "Datasets/Synthetic_tasep_capture_data/exposure_20/artificial_tasep_proposal4_protocol_families_capture_B1_psite_counts_exposure_20.parquet",
+    "Datasets/Synthetic_tasep_capture_data/exposure_20/artificial_tasep_proposal4_protocol_families_capture_B2_psite_counts_exposure_20.parquet"
+  ],
+  "software": [
+    {
+      "name": "python",
+      "version": "3.12.3"
+    },
+    {
+      "name": "numpy",
+      "version": "2.4.3"
+    },
+    {
+      "name": "pandas",
+      "version": "3.0.1"
+    },
+    {
+      "name": "pyarrow",
+      "version": "23.0.1"
+    },
+    {
+      "name": "scipy",
+      "version": "1.17.1"
+    },
+    {
+      "name": "pyyaml",
+      "version": "6.0.3"
+    }
+  ],
+  "randomness": {
+    "used": false,
+    "generator": "",
+    "seed": null
+  }
+}

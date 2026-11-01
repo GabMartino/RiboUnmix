@@ -1,0 +1,17 @@
+{
+  "claim_id": "CAPTURE_OCCUPANCY_SUBSTITUTION_20261007",
+  "mathematics": {
+    "assertion_tested": "Replacing K by a fixed mean of the two saved normalized occupancy trajectories changes ordinary agreement but preserves the centered-log shared capture distortion and relative oracle gamma.",
+    "coefficient_domain": "Float64 on saved positive expectations and occupancy arrays.",
+    "conventions": "Same 1,920 capture test IDs, implicit saved P-site codon order, no terminal. Every expected library is divided by its positional mean; sampled counts are not used.",
+    "inputs": ["Saved capture test oracles", "Saved raw TASEP trajectories", "Frozen transcript split"],
+    "bounds": {"test_transcripts": 1920, "mechanisms": 4, "libraries_per_mechanism": 4, "rss_limit_gib": 4.0},
+    "non_claims": ["No newly trained model results.", "No count resampling or TASEP regeneration.", "The two-trajectory mean is not exact stationary occupancy.", "No claim that normalized-replica averaging commutes with biased-profile normalization."]
+  },
+  "software": [
+    {"name": "Python", "version": "3.12.3"},
+    {"name": "NumPy", "version": "2.4.3"},
+    {"name": "PyArrow", "version": "23.0.1"}
+  ],
+  "randomness": {"used": false, "generator": "", "seed": null}
+}

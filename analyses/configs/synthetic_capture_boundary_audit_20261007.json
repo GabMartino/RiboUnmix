@@ -1,0 +1,19 @@
+{
+  "claim_id": "CAPTURE_BOUNDARY_SENSITIVITY_20261007",
+  "mathematics": {
+    "assertion_tested": "Test whether incomplete-fragment CDS boundaries explain learned-gamma versus gamma-one biological-recovery differences in the 54 completed capture fits.",
+    "coefficient_domain": "Float64 arithmetic on unchanged saved positive profiles and exact codon identities.",
+    "conventions": "All 1920 held-out transcripts; primary crop derives from simulator fragment geometry, excluding first 5 and last 6 modeled codons. Secondary symmetric trims 5, 10 and 20 are fixed before reading results. Primary RMSE keeps saved values; explicitly separate within-window mean-one RMSE. Pearson undefined for constant or fewer-than-two-position profiles remains NaN.",
+    "inputs": ["Three frozen campaign manifests and test splits", "54 compact best-validation-checkpoint exports", "Five oracle tables", "Saved capture design and coefficients", "Joint-sixteen learned-gamma C=20 full prediction export", "Original full-support summaries"],
+    "bounds": {"test_transcripts": 1920, "fits": 54, "panels": 5, "evaluation_windows": 5, "bootstrap_draws": 2000, "full_gamma_exports": 1, "rss_cap_gib": 3.0},
+    "non_claims": ["No training, simulation, model loading or dataset modification.", "This is a post-hoc evaluation sensitivity, not retraining with boundary-masked losses.", "No UTR context is invented or inferred.", "Bootstrap intervals condition on the fitted seed-42 models and do not measure training initialization uncertainty."]
+  },
+  "software": [
+    {"name": "Python", "version": "3.12.3"},
+    {"name": "NumPy", "version": "2.4.3"},
+    {"name": "pandas", "version": "3.0.1"},
+    {"name": "PyArrow", "version": "23.0.1"},
+    {"name": "SciPy", "version": "1.17.1"}
+  ],
+  "randomness": {"used": true, "generator": "NumPy default_rng/PCG64 for whole-gene paired bootstrap only", "seed": 42}
+}

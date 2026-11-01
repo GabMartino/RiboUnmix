@@ -1,0 +1,15 @@
+# First matched-information baseline study for the controlled synthetic counts.
+# The ungauged joint model has the SAME two branches and trainable capacity as
+# RiboUnmix, but directly predicts a dataset-specific mean-one shape. Its
+# sequence-only branch is not interpreted as a recovered biological profile.
+study_id: synthetic_joint_baselines_v1
+regimes:
+  - no_bias
+  - complementary
+  - partial_cancellation
+  - common_artifact
+arms:
+  - joint_ungauged
+  - independent_A
+  - independent_B
+selection_metric: val_loss

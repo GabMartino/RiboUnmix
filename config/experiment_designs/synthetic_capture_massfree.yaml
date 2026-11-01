@@ -1,0 +1,15 @@
+# Repeat the completed capture campaign; do not regenerate or resample data.
+study_id: synthetic_capture_mass_ablation_v1
+reference_root: results/synthetic_capture_seed42_fixedalpha
+output_root: results/synthetic_capture_massfree_seed42_fixedalpha
+mass_conservation: false
+training_seed: 42
+expected_tasks: 24
+panels:
+  - proposal1_end_motifs
+  - proposal2_variable_fragments
+  - proposal3_length_gc_pair
+  - proposal4_protocol_families
+depths: [0.25, 2.0, 20.0]
+mean_corrections: [learned, unity]
+# All remaining settings are copied from each frozen reference configuration.

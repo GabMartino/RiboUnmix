@@ -1,0 +1,185 @@
+# Realistic from-scratch synthetic benchmark with Real-Data-Calibrated Inter-Replica Read-Depth Imbalance:
+# Multi-scale biophysical K_t -> 3-regime physiological TASEP replicas q_t^(r) ->
+# 16-library capture thinning c_{t,d,i} in (0, 1] ->
+# Heterogeneous library-global replica depth splits rho_{d,r} (1.15x to 9.00x) +
+# Per-gene biological/prep inter-replica log-ratio jitter (sigma = 0.15) -> NB2 counts.
+study_id: synthetic_realistic_tasep_capture_replica_imbalance_v1
+base_study_id: synthetic_realistic_tasep_capture_no_product_normalization_v1
+kinetic_seed: 20261019
+tasep_seed: 20261020
+coefficient_seed: 20260930
+count_seed: 42
+replica_imbalance_seed: 20261023
+
+inputs:
+  sequences: Datasets/data/sequence/MANE.selection.cds_codons.parquet
+  sequence_embeddings: Datasets/data/sequence/MANE.selection.sequence_embeddings_with_css.parquet
+  te_residuals: Datasets/data/TE_ilr_residual.clr.median_across_datasets.csv
+  capture_design: Datasets/Synthetic_capture_data/design.yaml
+  capture_coefficients: Datasets/Synthetic_capture_data/bias_profile/coefficients.json
+  reference_benchmark_root: Datasets/Synthetic_realistic_tasep_capture_data
+
+kinetics:
+  mean_codon_dwell_sec: 0.25
+  min_codon_dwell_sec: 0.05
+  ap_cooperativity_weight: 0.55
+  wobble_slowdown_weight: 0.18
+  proline_ptc_weight: 0.65
+  acidic_ptc_weight: 0.28
+  exit_tunnel_electrostatic_weight: 0.75
+  exit_tunnel_steric_weight: 0.30
+  mrna_stem_helicase_weight: 0.50
+  cotrans_folding_weight: 0.35
+  epistatic_gp_sigma: 0.18
+  epistatic_gp_lengthscale_codons: 3.5
+  epistatic_sparse_pause_prob: 0.015
+  epistatic_sparse_pause_log_amp: 0.65
+
+tasep:
+  footprint_codons: 10
+  termination_dwell_sec: 0.30
+  burn_in_transits: 4
+  recording_events_per_replica: 65
+  steady_state_events: 350
+  replicate_initiation_log_sd: 0.18
+  replicate_elongation_log_sd: 0.13
+  regime_fractions:
+    dilute: 0.50
+    moderate_traffic: 0.35
+    high_queueing: 0.15
+  regime_initiation_intervals_sec:
+    dilute: [9.0, 30.0]
+    moderate_traffic: [2.4, 9.0]
+    high_queueing: [0.65, 2.4]
+
+occupancy_scale: mean_one_before_capture
+exposures: [0.25, 2.0, 20.0]
+# Nominal mean replica exposure across the 2 replicas (preserved at [1.0, 1.0] so total 2-replica depth = 2*E)
+replica_exposures: [1.0, 1.0]
+nb2_alpha: 0.1
+
+# Calibrated to empirical audit of 108 multi-replica real Ribo-seq datasets
+# (25 in weighted_datasets_ribo_replicas + 83 in weighted_HEK_riboseq_codon_replicas):
+#   - Empirical global kappa_d quantiles: p20=1.14x, p50=1.54x, p75=2.36x, p90=3.86x, p95=4.45x, max=9.62x
+#   - Empirical per-gene residual log-ratio robust SD: q25=0.119, median=0.149, q75=0.194
+# Every 4-library mechanism panel (capture_A1, capture_A2, capture_B1, capture_B2) combines:
+#   - capture_A1: Tier 1 (Mild / nearly balanced, 1.15x - 1.30x)
+#   - capture_A2: Tier 2 (Moderate imbalance, 1.80x - 2.35x, e.g. wan_2016 / wakigawa_2025)
+#   - capture_B1: Tier 3 (Strong imbalance, 3.20x - 4.45x, e.g. sako_2020 / wu_2020 / iwasaki_2021 / martinez_2019)
+#   - capture_B2: Tier 4 (Severe imbalance, 6.50x - 9.00x, e.g. lyabin_2020 / iwasaki_2019 / hia_2019)
+# while alternating which replica (rep1 vs rep2) has deeper coverage and preserving rho_{d,1} + rho_{d,2} = 2.0.
+replica_imbalance:
+  enabled: true
+  preserve_two_replica_sum: 2.0
+  gene_log_ratio_sd: 0.15
+  library_profiles:
+    artificial_tasep_ground_truth:
+      tier: moderate_reference
+      target_kappa: 2.00
+      deeper_replica: 1
+      replica_exposures: [1.3333333333333333, 0.6666666666666666]
+      real_data_analog: "Empirical p65 reference (2.00x, R1 deeper)"
+
+    # Proposal 1: End Motifs (combines 1.15x, 1.80x, 3.80x, 8.45x)
+    artificial_tasep_proposal1_end_motifs_capture_A1:
+      tier: mild
+      target_kappa: 1.15
+      deeper_replica: 1
+      replica_exposures: [1.069767441860465, 0.9302325581395349]
+      real_data_analog: "Empirical p20 nearly-balanced (1.15x, R1 deeper)"
+    artificial_tasep_proposal1_end_motifs_capture_A2:
+      tier: moderate
+      target_kappa: 1.80
+      deeper_replica: 2
+      replica_exposures: [0.7142857142857143, 1.2857142857142858]
+      real_data_analog: "Empirical p60 moderate imbalance (1.80x, R2 deeper)"
+    artificial_tasep_proposal1_end_motifs_capture_B1:
+      tier: strong
+      target_kappa: 3.80
+      deeper_replica: 1
+      replica_exposures: [1.5833333333333333, 0.4166666666666667]
+      real_data_analog: "wu_2020 (3.80x, R1=6.87M vs R2=1.81M)"
+    artificial_tasep_proposal1_end_motifs_capture_B2:
+      tier: severe
+      target_kappa: 8.45
+      deeper_replica: 2
+      replica_exposures: [0.21164021164021163, 1.7883597883597884]
+      real_data_analog: "iwasaki_2019 (8.45x, R1=0.55M vs R2=4.65M)"
+
+    # Proposal 2: Variable Fragments (combines 1.20x, 2.10x, 3.20x, 6.50x)
+    artificial_tasep_proposal2_variable_fragments_capture_A1:
+      tier: mild
+      target_kappa: 1.20
+      deeper_replica: 2
+      replica_exposures: [0.9090909090909091, 1.0909090909090908]
+      real_data_analog: "Empirical p25 mild imbalance (1.20x, R2 deeper)"
+    artificial_tasep_proposal2_variable_fragments_capture_A2:
+      tier: moderate
+      target_kappa: 2.10
+      deeper_replica: 1
+      replica_exposures: [1.3548387096774193, 0.6451612903225806]
+      real_data_analog: "wan_2016 (2.14x, R1=8.49M vs R2=3.96M)"
+    artificial_tasep_proposal2_variable_fragments_capture_B1:
+      tier: strong
+      target_kappa: 3.20
+      deeper_replica: 2
+      replica_exposures: [0.47619047619047616, 1.5238095238095237]
+      real_data_analog: "sako_2020 (3.10x, 3.20x R2 deeper)"
+    artificial_tasep_proposal2_variable_fragments_capture_B2:
+      tier: severe
+      target_kappa: 6.50
+      deeper_replica: 1
+      replica_exposures: [1.7333333333333334, 0.26666666666666666]
+      real_data_analog: "Severe HEK imbalance tier (6.50x, R1 deeper)"
+
+    # Proposal 3: Length + GC + Pair (combines 1.25x, 1.95x, 4.45x, 7.50x)
+    artificial_tasep_proposal3_length_gc_pair_capture_A1:
+      tier: mild
+      target_kappa: 1.25
+      deeper_replica: 1
+      replica_exposures: [1.1111111111111112, 0.8888888888888888]
+      real_data_analog: "Empirical p30 mild imbalance (1.25x, R1 deeper)"
+    artificial_tasep_proposal3_length_gc_pair_capture_A2:
+      tier: moderate
+      target_kappa: 1.95
+      deeper_replica: 2
+      replica_exposures: [0.6779661016949152, 1.3220338983050848]
+      real_data_analog: "Empirical p65 moderate imbalance (1.95x, R2 deeper)"
+    artificial_tasep_proposal3_length_gc_pair_capture_B1:
+      tier: strong
+      target_kappa: 4.45
+      deeper_replica: 1
+      replica_exposures: [1.6330275229357798, 0.3669724770642202]
+      real_data_analog: "martinez_2019 / weber_2020_ctr (4.49x / 4.53x, R1 deeper)"
+    artificial_tasep_proposal3_length_gc_pair_capture_B2:
+      tier: severe
+      target_kappa: 7.50
+      deeper_replica: 2
+      replica_exposures: [0.23529411764705882, 1.7647058823529411]
+      real_data_analog: "lyabin_2020 (7.51x, R2 deeper)"
+
+    # Proposal 4: Protocol Families (combines 1.30x, 2.35x, 4.10x, 9.00x)
+    artificial_tasep_proposal4_protocol_families_capture_A1:
+      tier: mild
+      target_kappa: 1.30
+      deeper_replica: 2
+      replica_exposures: [0.8695652173913043, 1.1304347826086956]
+      real_data_analog: "Empirical p35 mild imbalance (1.30x, R2 deeper)"
+    artificial_tasep_proposal4_protocol_families_capture_A2:
+      tier: moderate
+      target_kappa: 2.35
+      deeper_replica: 1
+      replica_exposures: [1.4029850746268657, 0.5970149253731343]
+      real_data_analog: "wakigawa_2025 (2.39x, R1=13.28M vs R2=5.55M)"
+    artificial_tasep_proposal4_protocol_families_capture_B1:
+      tier: strong
+      target_kappa: 4.10
+      deeper_replica: 2
+      replica_exposures: [0.39215686274509803, 1.607843137254902]
+      real_data_analog: "iwasaki_2021 / kashiwagi_2021 (4.11x / 4.09x, R2 deeper)"
+    artificial_tasep_proposal4_protocol_families_capture_B2:
+      tier: severe
+      target_kappa: 9.00
+      deeper_replica: 1
+      replica_exposures: [1.8, 0.2]
+      real_data_analog: "hia_2019 (9.62x, R1=5.89M vs R2=0.61M)"

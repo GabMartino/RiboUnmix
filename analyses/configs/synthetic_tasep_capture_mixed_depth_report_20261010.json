@@ -1,0 +1,13 @@
+{
+  "claim_id": "TASEP_CAPTURE_MIXED_DEPTH_REPORT_AND_INDEPENDENT_AUDIT_20261010",
+  "mathematics": {
+    "assertion_tested": "Independently check mixed-depth construction, PCC/Spearman/RMSE/quantile-site scores and zero fractions, then render all population findings with restored Spearman displays in the preserved uniform-depth report.",
+    "coefficient_domain": "IEEE754 float64; adjusted count ties preserved through integer numerators before common scaling.",
+    "conventions": "Separate direct source reading and direct sums; scipy scalar pearsonr/spearmanr; scalar RMSE and strict quantile sets. First32 source-order transcripts, all4 panels,2 methods,2 layers,2 targets,3 pooled profiles. Plot transcript medians/IQR, not replicate confidence intervals. Preserve all existing source files and baseline outputs.",
+    "inputs": ["Authenticated mixed-depth population metrics", "Preserved uniform-depth report, metrics, plots and summary", "Original saved counts, biological references and capture generator"],
+    "bounds": {"population_transcripts":19290,"independent_transcripts":32,"independent_score_cases":3072,"mixed_panels":4,"methods":2,"layers":2,"targets":2,"checked_profiles":3},
+    "non_claims": ["Not a universal proof of averaging failure", "Not calibrated to real Ribo-seq zero-depth distributions", "No trained model comparison", "Independent scalar check does not reimplement local-peak matching", "Depth assignments reuse the same data, not independent statistical repeats", "Known exposure correction is not a validated real-data size-factor estimator"]
+  },
+  "software": [{"name":"python","version":"3.12.3"},{"name":"numpy","version":"2.4.3"},{"name":"scipy","version":"1.17.1"},{"name":"pandas","version":"3.0.1"},{"name":"pyarrow","version":"23.0.1"},{"name":"pyyaml","version":"6.0.3"},{"name":"matplotlib","version":"3.10.8"},{"name":"beautifulsoup4","version":"4.14.3"}],
+  "randomness": {"used":false,"generator":"","seed":null}
+}

@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RiboUnmix: proposed library biases, examples, and checks before training</title>
+<script>
+window.MathJax = {
+  tex: {inlineMath: [['\\(', '\\)']], displayMath: [['\\[', '\\]']]},
+  options: {skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code']}
+};
+</script>
+<script id="MathJax-script" defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-chtml.js"></script>
+<style>
+:root{--ink:#182b34;--muted:#586a74;--teal:#206b76;--line:#dce4e8;--bg:#f1f4f5;--amber:#a65e2e}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 system-ui,sans-serif}
+main{max-width:1180px;margin:auto;padding:44px 48px 64px;background:white}h1{font-size:36px;line-height:1.2;max-width:930px}
+h2{font-size:25px;line-height:1.35;margin:40px 0 18px}h3{font-size:20px;margin:28px 0 10px}p{margin:12px 0}
+a{color:var(--teal);text-underline-offset:3px}nav{display:flex;gap:16px;flex-wrap:wrap;border-block:1px solid var(--line);padding:12px 0;margin:24px 0}
+.meta,.caption,small{font-size:14px;color:var(--muted)}.lead{font-size:19px}
+.box,.example,.note{padding:18px 22px;border-left:4px solid var(--teal);background:#eaf3f3;margin:22px 0}
+.example{background:#f4f7fa;border-color:#657a92}.example h3{margin-top:0}.note{border-color:var(--amber);background:#faf1e8}
+.scroll{overflow:auto;margin:20px 0}table{border-collapse:collapse;width:100%;font-size:14px;line-height:1.55}
+th,td{padding:11px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}th{background:#edf3f5}tr:nth-child(even) td{background:#fbfcfc}
+code{font:14px ui-monospace,monospace;background:#eef2f4;padding:2px 4px}.equation{overflow-x:auto;background:#eff3f5;padding:8px 18px;margin:16px 0}mjx-container{max-width:100%}
+li{margin:9px 0}figure{margin:25px 0}figure svg{width:100%;height:auto}details{padding:14px 18px;border:1px solid var(--line);margin:20px 0}summary{cursor:pointer;font-weight:600}
+.proposal{border-top:1px solid var(--line);padding-top:10px}.refs li{margin-bottom:18px}.refs .cite{display:block;color:var(--muted);font-size:14px}
+@media(max-width:700px){main{padding:25px 18px}h1{font-size:29px}.scroll table{min-width:700px}}
+@media print{body{background:white}main{padding:0;max-width:none}nav{display:none}a{color:inherit}h2,h3{break-after:avoid}}
+</style>
+</head>
+<body><main>
+<p class="meta">Rewritten 1 October 2026 · Results and literature checks through 30 September 2026 · Proposals plus an executed training-only pilot</p>
+<h1>Proposed library biases, with examples and checks before training</h1>
+<p class="lead">We want to test whether RiboUnmix can recover the same ribosome occupancy profile from libraries that distort it in different sequence-dependent ways. A useful new experiment should leave errors after ordinary averaging, give the model enough information to learn those distortions, and keep total read depth constant across comparisons.</p>
+<div class="box"><strong>What the evidence supports:</strong> the recent one-rule control is largely solved by averaging; the model learns its injected relative bias accurately; and the programmed biological signal is nearly recovered. The original ten bias rules still leave substantial pooled error. New mechanisms are justified by missing combinations and fragment variation, not by evidence that all the old cases are trivial.</div>
+<nav aria-label="Report sections"><a href="#meaning">Definitions and examples</a><a href="#evidence">Current evidence</a><a href="#datasets">Proposed mechanisms</a><a href="#implementation">Implementation</a><a href="#checks">Checks before training</a><a href="#pilot">Existing pilot results</a><a href="#references">References</a></nav>
+
+<h2 id="meaning">1. What is simulated, and what is recovered?</h2>
+<p>A <strong>dataset</strong> means one simulated sequencing library or protocol view. All libraries observe the same underlying occupancy \(q\) on each transcript. They differ in how fragments are captured and how counts are sampled. Two <strong>replicates</strong> of a library use the same bias mechanism but independent random count draws. A <strong>set of libraries</strong> is what earlier wording called a “panel”.</p>
+<p>The model predicts a shared profile \(\widehat L\) from sequence and learns a multiplier \(\gamma_d\) for library \(d\). “Dataset correction” meant using that multiplier to explain the library's systematic distortion. In the normalized decoder,</p>
+<div class="equation">\[
+\widehat\mu_d=S_d\,\mathcal N(\widehat L\odot\gamma_d),\qquad
+\mathcal N(v)=\frac{v}{\operatorname{mean}(v)}.
+\]</div>
+<p>\(S_d\) is the count-depth scale and \(\odot\) means multiplication at corresponding positions. For example, counts \((10,20,10)\) become the mean-one shape \((0.75,1.5,0.75)\); ten times as many counts give the same shape. The original decoder uses \(S_d(\widehat L\odot\gamma_d)\) without normalizing the product.</p>
+<p>A larger \(\gamma_d\) predicts overrepresentation in that library. It is a forward bias multiplier, not an inverse factor applied directly to observed counts. The bias-separated output is \(\widehat L\). The <strong>\(\gamma=1\) comparison is a retrained sequence model</strong> using the same libraries with this library-specific mean multiplier removed. Arithmetic pooling is a separate comparison: add or average library counts.</p>
+<div class="scroll"><table><thead><tr><th>Symbol or earlier term</th><th>Plain meaning</th></tr></thead><tbody>
+<tr><td>\(q\); “latent truth”</td><td>The known simulated occupancy before library bias. Current \(q\) averages two finite TASEP trajectories.</td></tr>
+<tr><td>\(K\)</td><td>The dwell-time profile programmed from sequence. It precedes traffic simulation and is not identical to occupancy \(q\).</td></tr>
+<tr><td>\(b_d\)</td><td>The bias multiplier used by the generator; \(\gamma_d\) is learned by the model.</td></tr>
+<tr><td>\(h_d=\mathcal N(q\odot b_d)\)</td><td>The expected shape of library \(d\), before random count noise.</td></tr>
+<tr><td>\(P=\sum_d w_dh_d\); “arithmetic pool”</td><td>The weighted average of expected library shapes. With equal depths here, \(w_d=1/D\), where \(D\) is the number of libraries.</td></tr>
+<tr><td>\(H=\mathcal N(\prod_d h_d^{\pi_d})\); “geometric reference”</td><td>A geometric average with reference weights \(\pi_d\) summing to 1. It defines the shared shape under the model's reference convention, and may retain common bias.</td></tr>
+<tr><td>“Oracle” comparison</td><td>A diagnostic using known synthetic truth or expected shapes, unavailable in a real sample.</td></tr>
+<tr><td>“Preflight” or “headroom”</td><td>Checks before training, or the error still left for a better method to remove.</td></tr>
+</tbody></table></div>
+<div class="example">
+<h3>Example: opposite preferences can disappear when averaged</h3>
+<p>Let \(q=(1,1)\), \(b_A=(4,1)\), and \(b_B=(1,4)\). Then \(h_A=(1.6,0.4)\) and \(h_B=(0.4,1.6)\). Their arithmetic average is exactly \(P=(1,1)\). Learning these two biases correctly may improve the fit to individual libraries without much biological improvement over pooling. All shaded numerical examples are constructed illustrations.</p>
+</div>
+<div class="example">
+<h3>Example: reciprocal effects can also leave false peaks after averaging</h3>
+<p>Now use three equally occupied positions: \(q=(1,1,1)\), \(b_A=(4,1,1/4)\), and \(b_B=(1/4,1,4)\). The effects are reciprocal at every position, so their geometric reference equals \(q\). After mean normalization,</p>
+<div class="equation">\[
+h_A=\left(\frac{16}{7},\frac{4}{7},\frac{1}{7}\right),\qquad
+h_B=\left(\frac{1}{7},\frac{4}{7},\frac{16}{7}\right),\qquad
+P=\left(\frac{17}{14},\frac{4}{7},\frac{17}{14}\right).
+\]</div>
+<p>Pooling creates two false high positions, approximately \((1.214,0.571,1.214)\), although true occupancy is flat. Positions 1 and 3 vary strongly across libraries; position 2 does not. Averaging retains that difference in variability. This is the kind of persistent artifact to measure before training.</p>
+<p>Noiseless geometric pooling already solves this balanced example. Include it as a simple comparator, with suitable smoothing and zero handling for noisy counts. Failing arithmetic averaging alone does not establish a unique neural-model advantage.</p>
+</div>
+
+<h2 id="evidence">2. What the current results tell us</h2>
+<p>The frozen controlled study has nine fits: no bias, opposite effects, and a half-strength opposing effect; each was run with the original full model, the full model with normalized count means, and a retrained model with \(\gamma=1\). They use the same 1,920 test transcripts and one training initialization. The later pilot uses only training transcripts.</p>
+{{CURRENT_EVIDENCE_TABLE}}
+<p class="caption">Per-transcript medians on mean-one profiles, excluding the appended stop. The ten-rule diagnostic applies saved annotations to the controlled \(q\), not historical counts or training. Pearson measures linear agreement; RMSE measures positional value error and is better when lower.</p>
+<h3>“Binary” meant one yes/no codon feature</h3>
+<p>The current generator asks whether the codon's third nucleotide is G or C. GCG and AAC answer yes; GCA and AAA answer no. “Binary” means the indicator has two values. Standardization using training frequencies produces a feature \(f\); the libraries receive log effects \(+0.5f\) and \(-0.5f\).</p>
+<p>The expected average already has Pearson {{BINARY_POOL_PCC}}, Spearman {{BINARY_POOL_SPEARMAN}}, and RMSE {{BINARY_POOL_RMSE}} against \(q\). In the normalized full model, the learned library effects match the injected effects closely: Pearson {{GAMMA_PCC}} and RMSE {{GAMMA_RMSE}} for logs after subtracting each profile's mean log value. This supports the model's ability to learn this bias.</p>
+<h3>The biological prediction nearly reproduces the programmed sequence rule</h3>
+<p>Without bias, \(\widehat L\) has Pearson {{LK_PCC}} with programmed \(K\), but {{LQ_PCC}} with occupancy \(q\). The \(K\)–\(q\) correlation is {{KQ_PCC}}. The positionwise errors \(\widehat L-q\) and \(K-q\) have median correlation {{RESIDUAL_PCC}}. Traffic and finite simulation variation plausibly contribute to remaining error; this is not a proven universal error floor.</p>
+<p>TASEP simulates ribosomes moving along a transcript without occupying overlapping space; a trajectory is one finite simulation run. A separate experiment with a converged long-run occupancy \(q_\infty\) would reduce finite-trajectory variation in the target. More sequencing reads measure a fixed \(q\) more precisely; they do not remove simulation variation already saved inside it.</p>
+<h3>The original ten rules still leave pooled distortion</h3>
+<p>Eight conditions favor AA/CC/GG/UU at one end of a fixed 30-nucleotide fragment; two favor AU/GC fraction above 0.7. Each library has one bias family and amplifies affected positions by about 2.8–7.4 times. Their equal-budget average has Pearson {{TEN_POOL_PCC}}, while their geometric reference has Pearson {{TEN_H_PCC}}. There is meaningful error left after averaging.</p>
+<p>These rules omit simultaneous preferences and losses, variable fragments, and interactions. Spearman also needs amplitude checks: the AU condition has Spearman {{AU_SPEARMAN}} despite RMSE {{AU_RMSE}}. Correct ordering does not imply correct peak heights. The <a href="RiboUnmix_synthetic_bias_realism_analysis_20260930.html">companion analysis</a> explains this with more examples.</p>
+
+<h2 id="datasets">3. Proposed mechanisms, with examples</h2>
+<p>Begin with four libraries observing the same \(q\), two independent count replicates per library, and the same total expected reads as the two-library control. Keep every library's motif tables and capture rules fixed across training, validation, and test.</p>
+<div class="proposal">
+<h3>Proposal 1: several end-sequence preferences acting together, including losses</h3>
+<p><strong>First implementation.</strong> Replace one amplified yes/no condition with several preferences at both ends of a complete footprint. Real capture can lose molecules rather than merely amplify selected positions.</p>
+<div class="example"><p><strong>Example:</strong> library A retains TGC-ending fragments with probability 0.2 and AAA-ending fragments with probability 0.8; library B has different preferences. An unfavorable 5′ end can impose another loss on the same molecule. These are illustrative probabilities, not paper-derived estimates.</p></div>
+<p><strong>Implementation:</strong> initially keep 30-nucleotide footprints. Extract each end's triplet and use a 64-entry table for each library and end. Three nucleotides have \(4^3=64\) combinations. Four-nucleotide motifs need 256 entries and regularization for rare motifs. Multiply the two retention probabilities:</p>
+<div class="equation">\[
+R_d^5(i)=\sigma(\eta_d^5+\theta_d^5[m_i^5]),\qquad
+R_d^3(i)=\sigma(\eta_d^3+\theta_d^3[m_i^3]),\qquad
+b_{d,i}^{\rm raw}=R_d^5(i)R_d^3(i),\quad
+\sigma(x)=\frac{1}{1+e^{-x}}.
+\]</div>
+<p>\(m_i^5,m_i^3\) are the end triplets at position \(i\); \(\theta\) stores motif effects; \(\eta\) sets a baseline. The sigmoid \(\sigma\) maps a score to a probability between 0 and 1. Absolute efficiencies need calibration; relative count ratios do not identify all baseline parameters.</p>
+<p><strong>Why averaging may fail:</strong> between-library variation depends on several sequence contexts, allowing false peaks like the three-position example. Measure that error instead of assuming it occurs.</p>
+<p><strong>Cite:</strong> adapter-dependent end-sequence underrepresentation <a href="#ref-lecanda2016">[1]</a> and simRiboSeq's retention implementation <a href="#ref-simRiboSeq_code">[3]</a>. These support mechanisms, not the proposed coefficient magnitudes.</p>
+</div>
+<div class="proposal">
+<h3>Proposal 2: one ribosome position can generate different fragment boundaries</h3>
+<p><strong>Add after Proposal 1.</strong> Cleavage and size selection change fragment lengths and end motifs, even for the same originating ribosome position.</p>
+<div class="example"><p><strong>Example:</strong> two fragments from one position end in TGC and AAA. With retention 0.2 and 0.8, an equal mixture gives \(0.5(0.2)+0.5(0.8)=0.5\). A protocol producing 90% of the first fragment gives \(0.9(0.2)+0.1(0.8)=0.26\). Mixtures alter effective bias; they can also smooth it and make averaging easier.</p></div>
+<p><strong>Implementation:</strong> enumerate distances \(u,v\) before and after the P-site codon, store a joint probability table \(p_d(u,v)\), and average complete-fragment retention:</p>
+<div class="equation">\[
+b_{d,i}^{\rm eff}=\sum_{u,v}p_d(u,v)R_d^5(i,u,v)R_d^3(i,u,v),
+\qquad \sum_{u,v}p_d(u,v)=1.
+\]</div>
+<p>For zero-based CDS codon index \(i\), the nucleotide interval is \([3i-u,\;3i+3+v)\), with length \(u+3+v\). The fixed geometry has \(u=12,v=15\), giving 30 nucleotides. A constructed extension can use 28–31-nucleotide candidates; realistic distributions and P-site registers need measured protocol data. Preserve the true originating P-site coordinate.</p>
+<p><strong>Cite:</strong> nuclease-dependent cleavage and footprint distributions <a href="#ref-gerashchenko2017">[4]</a>, simRiboSeq digestion and retention <a href="#ref-simRiboSeq_code">[3]</a>, and choros digestion/end terms <a href="#ref-choros2023">[2]</a>.</p>
+</div>
+<div class="proposal">
+<h3>Proposal 3: fragment length and composition can change motif effects</h3>
+<p><strong>Add one term at a time.</strong> A smooth GC response avoids an abrupt distinction between 69% and 71% GC. Motif preferences can also depend on fragment length.</p>
+<div class="example"><p><strong>Example:</strong> TGC-ending fragments might have retention 0.2 at length 28 and 0.6 at length 31. A length-independent motif table cannot describe both. These values illustrate an interaction, not measured efficiencies.</p></div>
+<p><strong>Implementation:</strong> index motif tables by boundary distance or length, add a small smooth GC function, and optionally let a pair of ends have a joint effect:</p>
+<div class="equation">\[
+\operatorname{logit}R_d=\eta_d+\theta_d^5[m^5,u]+\theta_d^3[m^3,v]
++\phi_d(\mathrm{GC})+\sum_{k=1}^{r_{\rm int}}A_{d,k}[m^5]B_{d,k}[m^3].
+\]</div>
+<p>\(\operatorname{logit}R=\log(R/(1-R))\) is the score before the sigmoid. \(\phi_d\) is a smooth GC function, such as a spline. \(r_{\rm int}=1\) or 2 limits the number of paired-end interaction terms. Fit these settings only on calibration or training data and save them. Independent random per-position effects are not sequence interactions.</p>
+<p><strong>Cite:</strong> choros includes digestion-length/end interactions and a GC covariate <a href="#ref-choros2023">[2]</a>. Nonlinear splines and the proposed paired-end term require additional calibration. GC-related capture and GC-related biological elongation are different simulation layers.</p>
+</div>
+<div class="proposal">
+<h3>Proposal 4: related protocols can share a technical bias</h3>
+<p><strong>Separate reference-assumption test.</strong> Use two protocol families with two libraries each, combining an effect shared by all, a family-specific effect, and a library-specific effect:</p>
+<div class="equation">\[
+u_{d,i}=c_{\rm shared}(i)+c_{\rm family(d)}(i)+c_d(i).
+\]</div>
+<p>Run a controlled version that removes the mean log effect and a realistic version that retains it.</p>
+<div class="example"><p><strong>Example:</strong> if every library has \(b_d=(2,1)\) while \(q=(1,1)\), every shape is \((4/3,2/3)\). Averaging and the geometric reference are both biased. Agreement alone cannot identify a shared technical peak. Unbiased recovery needs independently justified calibration or a reference library.</p></div>
+<p><strong>Cite:</strong> adapter comparisons <a href="#ref-lecanda2016">[1]</a> and P1/OTTR protocol diversity <a href="#ref-ferguson2023">[5]</a>. P1/OTTR can capture different ribosome populations, so not every protocol difference is a multiplier on identical biology.</p>
+</div>
+<div class="proposal">
+<h3>Proposal 5: duplicates and position errors, as separate robustness studies</h3>
+<p><strong>Amplification example:</strong> one captured molecule produces many reads while another produces few. Simulate retained molecules, molecular identifiers (UMIs), and calibrated family sizes. Compare raw and deduplicated counts at matched molecule and read budgets. Sequence-dependent amplification may be learnable; unpredictable PCR jackpots add random variation. Low-input duplicate effects are supported by <a href="#ref-lecanda2016">[1]</a>.</p>
+<p><strong>Position-error example:</strong> a footprint from codon 10 is assigned to codon 11. This moves counts and generally needs coordinate mixing, not just a multiplier. Save true and assigned positions. Cycloheximide-dependent redistribution can change underlying ribosome dynamics in yeast <a href="#ref-hussmann2015">[6]</a>; treat biological changes separately from capture.</p>
+</div>
+
+<h2 id="implementation">4. How to implement a controlled comparison</h2>
+<h3>Generate expected shapes, then random counts</h3>
+<p>Compute capture multipliers \(b_d\) and \(h_d=\mathcal N(q\odot b_d)\), then use the current negative-binomial count model:</p>
+<div class="equation">\[
+Y_{d,i}^{(r)}\sim\operatorname{NB2}(C_dh_{d,i},\alpha),\qquad
+\alpha=0.1,\qquad \operatorname{Var}(Y)=\mu+\alpha\mu^2.
+\]</div>
+<p>\(C_d\) is expected reads per evaluated codon per replicate; \(\mu=C_dh_{d,i}\). This changes capture while preserving the noise model. A read-level simulator has a different sampling process and should be a separate matched follow-up.</p>
+<h3>Use two reference constructions with different interpretations</h3>
+<p><strong>Controlled recovery test:</strong> start with log capture \(u_{d,i}=\log b_{d,i}^{\rm raw}\), then subtract its reference-weighted average at every position:</p>
+<div class="equation">\[
+a_{d,i}=u_{d,i}-\sum_e\pi_eu_{e,i},\qquad b_{d,i}=e^{a_{d,i}},\qquad H=q.
+\]</div>
+<p>This deliberately creates an unbiased reference. Exact cancellation is not asserted for real protocols. Balanced \(b_d\) values are relative multipliers, may exceed 1, and are no longer literal retention probabilities. Individual-fragment sampling would need explicit rescaling and a budget policy.</p>
+<p><strong>Calibrated realistic test:</strong> use estimated capture without that subtraction. Save \(H\) and its error against \(q\). Assess predictions against both, because a common bias can remain.</p>
+<p>For reconstruction checks, define \(\operatorname{clr}(v)_i=\log v_i-\operatorname{mean}_j\log v_j\) and \(g_d^*=\operatorname{clr}(h_d)-\operatorname{clr}(H)\). These are known relative log effects after removing overall level. The normalized decoder should reproduce \(h_d\) from \(H\) and \(e^{g_d^*}\). The original decoder may retain a count-total discrepancy, so check it separately.</p>
+<h3>Match reads, visible sequence, and evaluated positions</h3>
+<div class="example"><p><strong>Budget example:</strong> two libraries, two replicates, and two reads per codon per replicate give \(2\times2\times2=8\). Four libraries with two replicates at one read give \(4\times2\times1=8\). Adding libraries at unchanged depth would confound diversity with extra reads.</p></div>
+<p>Use total budgets such as 1, 8, and 80 for separate depth comparisons. Draw independent counts across libraries and replicates; every model receives the identical count files. More reads do not remove a systematic capture distortion.</p>
+<p>Use the same recorded positions for normalization, likelihood, and evaluation. Handle the appended stop consistently. The pilot's CDS interior is a diagnostic choice, not a proposal to crop production transcripts. Initially use neutral boundary effects where complete model-visible context is unavailable; realistic UTR-dependent boundary biases require corresponding inputs.</p>
+{{IMPLEMENTATION_TABLE}}
+<p>Production changes remain proposals. The current <a href="../../run_synthetic_controlled_bias.py">generator</a> hardcodes two libraries and A/B fields; a new configuration alone will not generalize it to four.</p>
+<h3>Calibrate before looking at test-model rankings</h3>
+<p>GSE84746 adapter data <a href="#ref-lecanda2016">[1]</a> and GSE82220 nuclease data <a href="#ref-gerashchenko2017">[4]</a> are candidates. Respect batch differences, preserve replicates, regularize rare motifs, and record uncertainty. Raw motif frequencies reflect sequence composition and occupancy as well as capture, so they are not direct bias estimates. Yeast ratios do not establish human absolute efficiencies.</p>
+<p>For optional FASTQ generation, simRiboSeq can accept the current \(q\) as positional probabilities <a href="#ref-simRiboSeq_code">[3]</a>. Adapt A-site/P-site coordinates, UTR context, and budgets; distinguish its multinomial/retention counts from independent NB2 sampling.</p>
+
+<h2 id="checks">5. Checks before expensive training</h2>
+<p>Use training-only sequences and known \(q\). Fix coefficients, strengths, and an internal split before comparing candidates. Fit pooling weights on one group, assess them on another, and keep final test truth out of generator selection.</p>
+{{PREFLIGHT_TABLE}}
+<p><strong>Metrics:</strong> Pearson checks linear value agreement; Spearman checks ordering; RMSE checks mean-one values. Centered-log RMSE compares \(\operatorname{clr}(P)\) with \(\operatorname{clr}(q)\) to assess relative fold-change errors. Local false peaks identify high positions created by capture. Report paired transcript distributions as well as medians.</p>
+<details><summary>When averaging is exactly the best common fit under a restricted \(\gamma=1\) objective</summary>
+<p>Assume equal known depth \(C\), equal weights, common fixed dispersion \(\alpha\), and only negative-binomial count loss. A common prediction is \(\mu_{d,i}=CL_i\). The derivative of expected negative log likelihood, omitting a positive replicate factor, is</p>
+<div class="equation">\[
+\frac{\partial\,\mathbb E[\mathrm{NLL}_i]}{\partial L_i}
+=\frac{C\left(DL_i-\sum_dh_{d,i}\right)}{L_i(1+\alpha CL_i)}.
+\]</div>
+<p>It is negative below \(P_i=D^{-1}\sum_dh_{d,i}\) and positive above. Therefore averaging is the best unrestricted positional common fit in this case and satisfies mean-one normalization. Persistent \(P-q\) error is a limitation of that common-mean objective even with infinitely many count replicates.</p>
+<p>The actual neural \(\gamma=1\) model has sequence constraints, observed-count-derived depth scales, and correlation loss terms. These can change the result. This calculation does not prove that its predictions equal the pool or that the full model recovers \(q\). Matched retraining remains necessary.</p>
+<p>The pilot checks the expected NB2 score at \(P\) and its expected-loss calculation against a SciPy probability sum. Better count loss alone is not evidence of better occupancy recovery.</p>
+</details>
+<p><strong>Example screening criteria:</strong> \(H=q\) to numerical tolerance; median log pooling error at least twice the one-rule control on identical positions; increased error in most paired transcripts; persistent error after optimizing fixed library weights; and required multipliers within the model's output range. These are proposed choices, not established biological thresholds or retroactive acceptance criteria for the pilot.</p>
+<p>A calibrated mechanism that averages away remains a useful realism control. Do not amplify it after opening test-model rankings. A separately declared constructed strength sweep can answer a mechanism question without claiming measured protocol strengths.</p>
+
+<h2 id="pilot">6. What the executed pilot found</h2>
+<p><strong>The pilot generated expected profiles only.</strong> It did not generate count datasets or train models. It selected 256 training transcripts by fixed SHA-256 ordering, seed 20260930. One group of 128 fitted nonnegative global library weights summing to one using known \(q\); another 128 assessed their transfer. Validation and test transcripts were excluded.</p>
+<p>All candidates use the same CDS interior, omitting five leading and six trailing codons to retain complete fragments, then normalizing there. The two-library control and four-library candidates have the same implied eight-read budget across two replicates.</p>
+<p>The four-library candidates combine 64-entry end-triplet tables with a smooth GC response. One uses fixed 30-nucleotide fragments; the other integrates 28–31-nucleotide boundary mixtures. Strength \(s=0.5,1.0,1.5\) scales constructed capture scores before conversion to retention probabilities. These are stress settings, not calibrated protocol strengths. Average log effects were removed, so \(H=q\).</p>
+{{PILOT_TABLE}}
+<p class="caption">Medians on the 128 transcripts used to assess weights. Optimized weights use truth from the other training group: an optimistic difficulty diagnostic, not an unchanged real-data baseline. “False peaks” is the fraction of positions strictly above the pool's 90th percentile that are not strictly above \(q\)'s 90th percentile. It is an exploratory overlap statistic, not AUPRC.</p>
+<figure>{{PILOT_SVG}}<figcaption class="caption">Solid lines: ordinary averaging. Dashed lines: optimized fixed weights. Dotted lines: the one-rule control. These curves assess expected-profile distortion, not trained-model recovery.</figcaption></figure>
+<div class="box">{{PILOT_INTERPRETATION}}</div>
+<p>The largest \(H-q\) elementwise error was {{MAX_H_ERROR}}; shape means equalled one within {{MAX_MASS_ERROR}}; the scaled NB2 score at the pool was zero within {{MAX_SCORE_ERROR}}. All eight weight optimizations converged.</p>
+<p><strong>Limits:</strong> one coefficient seed, a small cohort, and constructed mixtures. Distinct transcripts are not an independently audited gene/homology split. Interior medians cannot be compared directly with earlier all-sense-codon test medians. Motifs and GC were combined, so individual contributions were not isolated. No full-objective optimizer, correction-capacity probe, or neural \(\gamma=1\) fit was run. This establishes a candidate with error after averaging, not model superiority or empirical realism.</p>
+
+<h2>7. Recommended order</h2>
+<ol>
+<li>Implement Proposal 1 with four libraries plus the no-bias and one-rule controls. Check reference, reconstruction, positions, and budget before fitting.</li>
+<li>Compare full, normalized full, and retrained \(\gamma=1\) models on identical counts. Include geometric pooling with sensible zero handling and a simple motif-based correction. Select checkpoints using validation observations.</li>
+<li>Calibrate end preferences, then add variable boundaries and interactions separately. Recheck averaging: the pilot shows that fragment mixtures can smooth effects.</li>
+<li>Run the unbalanced calibrated and shared-bias tests, assessing both \(q\) and \(H\). Add converged occupancy as a separate target experiment if finite simulation variation obscures gains.</li>
+<li>Add duplication and coordinate-error studies after the primary result is interpretable. Report failures and distinguish transcript uncertainty for one model seed from robustness across training seeds.</li>
+</ol>
+<h2 id="references">8. References and what they support</h2>
+<ol class="refs">{{REFERENCES}}</ol>
+<p class="caption">Primary papers and author code checked through 30 September 2026. Preprints and code-only checks are labelled. References support mechanisms or tools, not the constructed coefficients. This is a targeted review, not an exhaustive state-of-the-art ranking.</p>
+<h2>Evidence files and reproduction</h2>
+<p>{{ARTIFACT_LINKS}}</p><p>{{REPRODUCTION}}</p>
+<p class="caption">The production generator and model experiments remain proposals; the expected-profile pilot and report generation are executed. Equations use <a href="https://docs.mathjax.org/en/v3.2/web/start.html">MathJax</a>, loaded from a version-pinned CDN and requiring an internet connection.</p>
+</main></body></html>

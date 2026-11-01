@@ -1,0 +1,36 @@
+study_id: ribounmix_v2_cds_only_feasibility_20261013
+offline: analyses/artifacts/synthetic/ribounmix_v2_offline_diagnostics_20261012
+snapshot: analyses/artifacts/synthetic/ribounmix_v2_offline_diagnostics_inputs_20261012/input_snapshot
+capture: Datasets/Synthetic_tasep_capture_data
+output: analyses/artifacts/synthetic/ribounmix_v2_cds_feasibility_20261013
+panel: all_sixteen
+depth: 20
+seed: 42
+support: [5, 6]
+readout_weights: [uniform, score]
+scale_factors: [0.1, 1.0, 10.0]
+capture_bins: [0.0, 0.01, 0.05, 0.1, 0.25, 0.5, 1.0]
+ambiguity_seed: 20261013
+ambiguity_log_strength: 0.15
+bootstrap_seed: 42
+bootstrap_draws: 1000
+controls:
+  supervised_K:
+    objective: masked_mean_one_MSE
+    selection: validation_K_MSE
+  unbiased_counts:
+    objective: frozen_campaign_NB_only
+    selection: validation_NB
+    count_seed: 20261013
+training:
+  batch_size: 32
+  max_epochs: 150
+  early_stopping_patience: 25
+  max_seconds_per_control: 14400
+  max_unique_tokens_per_forward: 16000
+  max_groups_per_forward: 16
+  precision: bf16-mixed
+  num_workers: 0
+  threads: 2
+# Two fits only. No test-driven hyperparameter selection or additional channels.
+# Execution chunks preserve full transcripts, all 16 datasets, and logical G=32.

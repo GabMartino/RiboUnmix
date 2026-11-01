@@ -1,0 +1,88 @@
+# Production RiboUnmix v2 Configuration (Validated Across DNSO Beta-Sweep,
+# Combined Mixed-Depth, and Replica Imbalance Synthetic Benchmarks).
+#
+# Modes:
+#   1. Pure Biological Shape Recovery (L_bio):
+#        model.v2.amplitude_mode: observed_mean_normalized
+#        model.v2.cross_replica_scale_mode: target_replica
+#   2. Joint Count-Scale + Shape + Bias Recovery (mu, L_bio, gamma):
+#        model.v2.amplitude_mode: predicted
+#        model.v2.replica_exposure_offset: training_qc
+#        model.v2.cross_replica_scale_mode: target_replica
+base_config: config/config_ribounmix_synthetic.yaml
+name: ribounmix_v2_production
+experiment: {seed: 42, train: true, predict: true}
+data:
+  batch_size: 32
+  num_workers: 2
+  predict_num_workers: 0
+  multiprocessing_context: spawn
+training:
+  execution_microbatching:
+    enabled: true
+    max_transcript_groups_per_forward: 32
+    max_pair_rows_per_forward: 512
+    max_padded_codon_tokens_per_forward: 256000
+    gradient_clip_val: 1.0
+  grouped_optimizer_batch:
+    enabled: true
+    target_unique_transcripts_per_optimizer_step: 32
+    auto_accumulate_grad_batches: true
+    accumulation_statistic: median
+    max_accumulate_grad_batches: 32
+    target_scope: per_rank
+    log_batch_structure: true
+model:
+  mass_conservation: false
+  alpha_mode: learned
+  fixed_alpha: 0.1
+  v2:
+    amplitude_mode: observed_mean_normalized
+    cross_replica_scale_mode: target_replica
+    replica_exposure_offset: training_qc
+    correction_mode: learned
+    reference_gauge: power_mean
+    reference_power_tau: 2.0
+    shape_orthogonalization: true
+    biological_architecture: gru
+    relative_architecture: gru
+    biological_feature_dim: 2
+    technical_feature_dim: 2
+    min_amplitude: 1.0e-8
+    log_alpha_min: -5.0
+    log_alpha_max: 1.0
+  dataset_bias_params:
+    dataset_multiplicative_allocation_bias_submodule_params: {dropout: 0.0}
+    dataset_log_sigma_submodule_params: {init_log_sigma: -2.3025850929940455}
+loss:
+  experiment_mode: domain_normalized_shape_only_nb
+  replica_nb_weight: 1.0
+  consensus_raw_pcc_weight: 0.0
+  consensus_nb_vst_pcc_weight: 0.0
+  gamma_reg_weight: 1.0e-4
+  nb_mean_gradient_beta: 0.4
+  decouple_nb_alpha_gradient: true
+  normalize_nb_mean_gradient_weight: true
+  shape_only_nb_mean_gradient: true
+  nb_sequence_reduction: length_tempered
+  sample_reduction: transcript_balanced
+optim:
+  lr_biological: 0.0005
+  lr_rest: 0.001
+  weight_decay_bio: 0.01
+  weight_decay_rest: 0.01
+  scheduler: {monitor: val_nb_crossreplica, mode: min, factor: 0.99, patience: 5, min_lr: 1.0e-6}
+trainer:
+  accelerator: auto
+  precision: bf16-mixed
+  max_epochs: 150
+  accumulate_grad_batches: 1
+  gradient_clip_val: 1.0
+  log_every_n_steps: 25
+  enable_progress_bar: false
+callbacks:
+  early_stopping_patience: 10
+  selection_metric: val_nb_crossreplica
+v2_data:
+  depth: 20.0
+  support: full_cds

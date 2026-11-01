@@ -1,0 +1,50 @@
+# Four proposed capture mechanisms. Parameters are constructed, not calibrated.
+study_id: synthetic_capture_on_existing_K_v1
+coefficient_seed: 20260930
+count_seed: 42
+count_replicas: 2
+nb2_alpha: 0.1
+strength: 1.0
+# Same per-library/per-replica depths as Datasets/Synthetic_data.
+reads_per_codon: [0.25, 2.0, 20.0]
+# Fixed construction constants, not estimated from any held-out observations.
+feature_frequencies: {a_first: 0.25}
+libraries:
+  - {name: capture_A1, family: A}
+  - {name: capture_A2, family: A}
+  - {name: capture_B1, family: B}
+  - {name: capture_B2, family: B}
+motif_length: 3
+fixed_boundary: [12, 15]
+candidate_boundaries:
+  - [11, 14]
+  - [11, 15]
+  - [11, 16]
+  - [12, 13]
+  - [12, 14]
+  - [12, 15]
+  - [12, 16]
+  - [13, 13]
+  - [13, 14]
+  - [13, 15]
+# Interval [3*i-u, 3*i+3+v), length u+3+v = 28..31 nt.
+retention:
+  eta_5prime: 0.0
+  eta_3prime: 0.0
+  eta_joint: 0.0
+  motif_sd: 1.0
+  length_motif_sd: 0.35
+  gc_sd: 0.4
+  pair_sd: 0.35
+  pair_rank: 2
+  mixture_concentration: 1.0
+  shared_strength: 0.5
+  family_strength: 0.35
+mechanisms:
+  - {name: proposal1_end_motifs, kind: end_motifs}
+  - {name: proposal2_variable_fragments, kind: variable_fragments}
+  - {name: proposal3_length_gc_pair, kind: interactions, gc: true, pair: true}
+  - {name: proposal4_protocol_families, kind: protocol_families}
+inputs:
+  sequences: Datasets/data/sequence/MANE.selection.cds_codons.parquet
+  kinetics: Datasets/Synthetic_data/artificial_ground_truth_kinetics_target_mean_one.parquet

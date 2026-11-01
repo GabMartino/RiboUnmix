@@ -1,0 +1,52 @@
+# Realistic from-scratch synthetic benchmark:
+# Multi-scale biophysical K_t -> 3-regime physiological TASEP replicas q_t^(r) -> 16-library capture thinning c_{t,d,i} in (0, 1] -> NB2 counts
+study_id: synthetic_realistic_tasep_capture_no_product_normalization_v1
+kinetic_seed: 20261019
+tasep_seed: 20261020
+coefficient_seed: 20260930
+count_seed: 42
+
+inputs:
+  sequences: Datasets/data/sequence/MANE.selection.cds_codons.parquet
+  sequence_embeddings: Datasets/data/sequence/MANE.selection.sequence_embeddings_with_css.parquet
+  te_residuals: Datasets/data/TE_ilr_residual.clr.median_across_datasets.csv
+  capture_design: config/experiment_designs/synthetic_capture_bias.yaml
+  capture_coefficients: Datasets/Synthetic_capture_data/bias_profile/coefficients.json
+
+kinetics:
+  mean_codon_dwell_sec: 0.25
+  min_codon_dwell_sec: 0.05
+  ap_cooperativity_weight: 0.55
+  wobble_slowdown_weight: 0.18
+  proline_ptc_weight: 0.65
+  acidic_ptc_weight: 0.28
+  exit_tunnel_electrostatic_weight: 0.75
+  exit_tunnel_steric_weight: 0.30
+  mrna_stem_helicase_weight: 0.50
+  cotrans_folding_weight: 0.35
+  epistatic_gp_sigma: 0.18
+  epistatic_gp_lengthscale_codons: 3.5
+  epistatic_sparse_pause_prob: 0.015
+  epistatic_sparse_pause_log_amp: 0.65
+
+tasep:
+  footprint_codons: 10
+  termination_dwell_sec: 0.30
+  burn_in_transits: 4
+  recording_events_per_replica: 65
+  steady_state_events: 350
+  replicate_initiation_log_sd: 0.18
+  replicate_elongation_log_sd: 0.13
+  regime_fractions:
+    dilute: 0.50
+    moderate_traffic: 0.35
+    high_queueing: 0.15
+  regime_initiation_intervals_sec:
+    dilute: [9.0, 30.0]
+    moderate_traffic: [2.4, 9.0]
+    high_queueing: [0.65, 2.4]
+
+occupancy_scale: mean_one_before_capture
+exposures: [0.25, 2.0, 20.0]
+replica_exposures: [1.0, 1.0]
+nb2_alpha: 0.1

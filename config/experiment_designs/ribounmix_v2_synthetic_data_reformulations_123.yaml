@@ -1,0 +1,86 @@
+# RiboUnmix v2 Historical Synthetic Data Benchmark (Datasets/Synthetic_data): Reformulations 1 + 2 + 3
+# - Reformulation 1: Pointwise linear/power conservation across fixed reference panel
+# - Reformulation 2: Exact scale-shape orthogonalization on the codon simplex (shape_orthogonalization=true)
+# - Reformulation 3: Generalized tau-power / soft upper-envelope conservation gauge (reference_power_tau=2.0, with tau=1.0 and tau=3.0 ablations)
+study_id: ribounmix_v2_synthetic_data_reformulations_123_nb_only_b32_seed42
+formulation: relative_only_v2_20261010
+reference_gauge: power_mean
+reference_power_tau: 2.0
+shape_orthogonalization: true
+loss:
+  experiment_mode: fixed_alpha
+  replica_nb_weight: 1.0
+  consensus_raw_pcc_weight: 0.0
+  consensus_nb_vst_pcc_weight: 0.0
+  gamma_reg_weight: 0.0
+count_storage: prepared_pairs  # materializes exact float32 (rep1 + rep2) / 2 from integerized source triplets
+training_seed: 42
+depths: [0.25, 2.0, 20.0]
+panels:
+  - three_prime_four
+  - five_prime_four
+  - end_eight
+  - composition_two
+  - all_ten
+arms:
+  - normalized_unity
+  - predicted_unity
+  - normalized_gamma_equal
+  - predicted_gamma_equal
+  - predicted_gamma_score
+  - predicted_gamma_score_tau1
+  - predicted_gamma_score_tau3
+  - pool_equal
+  - pool_score
+arm_overrides:
+  predicted_gamma_score_tau1:
+    reference_gauge: arithmetic
+    reference_power_tau: 1.0
+    shape_orthogonalization: true
+  predicted_gamma_score:
+    reference_gauge: power_mean
+    reference_power_tau: 2.0
+    shape_orthogonalization: true
+  predicted_gamma_score_tau3:
+    reference_gauge: power_mean
+    reference_power_tau: 3.0
+    shape_orthogonalization: true
+support: full_cds
+max_epochs: 150
+early_stopping_patience: 10
+num_workers: 0
+batch_size: 32
+grouped_optimizer_batch:
+  enabled: true
+  target_unique_transcripts_per_optimizer_step: 32
+  auto_accumulate_grad_batches: true
+  accumulation_statistic: median
+  max_accumulate_grad_batches: 32
+  target_scope: per_rank
+  log_batch_structure: true
+execution_microbatching:
+  enabled: true
+  max_transcript_groups_per_forward: 32
+  max_pair_rows_per_forward: 512
+  max_padded_codon_tokens_per_forward: 256000
+  gradient_clip_val: 1.0
+score:
+  column: quality_rank_score
+  lower_is_better: true
+  power: 1
+  components: [depth, transcript_support, replicate_agreement]
+  support_reads_per_replica: 10
+  component_rank_universe: all_ten_within_each_depth
+  cohort: train_only
+  unavailable_components: [periodicity, cds_enrichment, rpf_length_center, rpf_length_spread, star_unique_mapping, star_total_mapping, rtrna_contamination]
+inputs:
+  synthetic_root: Datasets/Synthetic_data
+  kinetics: Datasets/Synthetic_data/artificial_ground_truth_kinetics_target_mean_one.parquet
+  occupancy_replicates: Datasets/Synthetic_data/artificial_ground_truth_tasep_occupancy_replicates.parquet
+  bias_profile_dir: Datasets/Synthetic_data/bias_profile
+  capture_design_template: config/experiment_designs/synthetic_capture_bias.yaml
+  capture_coefficients_template: Datasets/Synthetic_tasep_capture_data/bias_profile/coefficients.json
+  sequences: Datasets/data/sequence/MANE.selection.sequence_embeddings_with_css.parquet
+  gene_map: Datasets/data/sequence/MANE.selection.cds_codons.parquet
+  split: config/splits/synthetic_capture_seed42.json
+  training_config: config/config_ribounmix_v2_synthetic.yaml

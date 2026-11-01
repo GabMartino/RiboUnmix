@@ -12,7 +12,19 @@ job_*.out
 job_*.err
 run_log_GPU*.txt
 /repository_implementation_audit.md
-/requirements.txt
+# Source requirements belong in Git; data and derived runs do not.
+/.ipynb_checkpoints/
+**/.ipynb_checkpoints/
+/results/
+/analyses/artifacts/
+/notebooks/outputs/
+/Datasets/benchmarking_data/*.parquet
+/Datasets/benchmarking_data/weighted/
+/Datasets/Synthetic_data/**/*.parquet
+/Datasets/Synthetic_capture_data/**/*.parquet
+/Datasets/.Synthetic_capture_data.preparing-*/
+/Datasets/.Synthetic_capture_data.prepare.lock
+/.tex_table_check.log
 /resume_real_exp8_L_stability.slurm
 /resume_real_exp8_N020_N040_N080_array.slurm
 /resume_real_exp8_N114_256G.slurm

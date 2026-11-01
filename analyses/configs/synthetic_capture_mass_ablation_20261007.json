@@ -1,0 +1,18 @@
+{
+  "claim_id": "CAPTURE_MATCHED_MASS_ABLATION_20261007",
+  "mathematics": {
+    "assertion_tested": "Audit the 24 completed mass-free capture fits against their 24 mass-normalized controls and quantify paired held-out recovery, library reconstruction, correction error, count score and mass differences.",
+    "coefficient_domain": "Float64 post-hoc metrics on unchanged saved neural predictions; exact transcript, dataset and integer codon identities.",
+    "conventions": "Same 1920 held-out transcripts, four libraries, two raw count replicas per library, twelve mechanism-depth conditions. Raw L*gamma is never normalized in the mass-free arm. Undefined PCC remains missing. Whole-gene paired median-difference bootstrap.",
+    "inputs": ["results/synthetic_capture_massfree_seed42_fixedalpha/experiment_manifest.json", "results/synthetic_capture_seed42_fixedalpha/experiment_manifest.json", "Saved prediction, count, oracle and split files resolved and hashed by the analysis"],
+    "bounds": {"fitted_models": 48, "test_transcripts": 1920, "libraries_per_fit": 4, "count_replicas_per_library": 2, "bootstrap_resamples": 2000, "application_rss_limit_gib": 4.0},
+    "non_claims": ["No training or simulator regeneration.", "Intervals are conditional on these fitted models, this generated panel and the fixed split, not on new initialization seeds.", "Better count fit does not by itself establish improved kinetic-target recovery.", "H is a descriptive geometric reference, not an exact optimizer target for the unnormalized-product model."]
+  },
+  "software": [
+    {"name": "Python", "version": "3.12.3"},
+    {"name": "NumPy", "version": "2.4.3"},
+    {"name": "SciPy", "version": "1.17.1"},
+    {"name": "PyArrow", "version": "23.0.1"}
+  ],
+  "randomness": {"used": true, "generator": "NumPy default_rng; whole-gene bootstrap shared across paired arms", "seed": 42}
+}

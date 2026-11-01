@@ -1,0 +1,13 @@
+{
+  "claim_id": "TASEP_CAPTURE_HIERARCHY_REPORT_AND_INDEPENDENT_CHECKS_20261010",
+  "mathematics": {
+    "assertion_tested": "Recompute saved hierarchy metrics with independent scalar scipy correlations and direct raw sums for the first 32 reference-order transcripts at every exposure and both targets; reconcile all common raw-consensus median and defined-N results with the earlier complete analysis; report the replica/setting/family hierarchy with explicit finite-evidence limitations.",
+    "coefficient_domain": "IEEE754 float64; comparisons within 1e-13 for scalar checks and 1e-12 for old/new summaries.",
+    "conventions": "Identical interior domain and target definitions to the hierarchy analysis. Direct sum of the two replicas, eight within-family vectors or all32 biased vectors. Scalar pearsonr/spearmanr and direct mean-one RMSE/quantile sets. Tables use transcript medians; error bars are transcript quartiles, not confidence intervals. No new draws, model changes or source-data mutations.",
+    "inputs": ["Completed hierarchy analysis, source counts and biological/K references", "Preserved preceding raw arithmetic pooling analysis", "ICLR_draft/main.pdf Section 2, pp.2-4 and its local source"],
+    "bounds": {"independent_source_transcripts":32,"exposures":3,"targets":2,"profile_types_checked":5,"prior_summary_rows":1584,"population_report_transcripts":19290,"figures":3},
+    "non_claims": ["No universal proof that averaging fails", "No model performance, causal attribution, population reconstruction ceiling or identifiability guarantee", "The same TASEP pair and related capture coefficients are shared across settings", "No-count-noise layer is conditional on the finite biological pair, not an infinite-depth NB2 sample"]
+  },
+  "software": [{"name":"python","version":"3.12.3"},{"name":"numpy","version":"2.4.3"},{"name":"scipy","version":"1.17.1"},{"name":"pandas","version":"3.0.1"},{"name":"pyarrow","version":"23.0.1"},{"name":"matplotlib","version":"3.10.8"},{"name":"beautifulsoup4","version":"4.14.3"}],
+  "randomness": {"used":false,"generator":"","seed":null}
+}

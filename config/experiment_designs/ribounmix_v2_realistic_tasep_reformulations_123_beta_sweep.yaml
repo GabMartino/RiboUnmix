@@ -1,0 +1,119 @@
+# RiboUnmix v2 Realistic From-Scratch TASEP Capture Benchmark:
+# Multi-Beta Mean-Gradient Reweighting Sweep (beta = 0.1, 0.2, 0.4, 0.6, 0.8, 1.0)
+# with Pure NB-Only Objective & Learned Overdispersion (alpha_mode: learned)
+#
+# Tests whether detached NB2 mean-gradient reweighting
+#   w_{d,t,i}^{(beta)} = stopgrad((1 + alpha_{d,t,i} * mu_{d,t,i})^beta)
+# recovers the true pause peaks of K_t at high & moderate depth (E=20.0, 2.0)
+# while retaining the cross-replica NB2 calibration gains of learned alpha.
+study_id: ribounmix_v2_realistic_tasep_reformulations_123_nb_only_learned_alpha_beta_sweep_b32_seed42
+formulation: relative_only_v2_20261010
+allow_neural_subset: true
+alpha_mode: learned
+fixed_alpha: 0.1
+init_log_sigma: -2.3025850929940455
+reference_gauge: power_mean
+reference_power_tau: 2.0
+shape_orthogonalization: true
+loss:
+  experiment_mode: mean_gradient_reweighted_nb
+  nb_mean_gradient_beta: 0.0
+  replica_nb_weight: 1.0
+  consensus_raw_pcc_weight: 0.0
+  consensus_nb_vst_pcc_weight: 0.0
+  gamma_reg_weight: 0.0
+count_storage: source_triplets
+training_seed: 42
+depths: [0.25, 2.0, 20.0]
+panels:
+  - proposal1_end_motifs
+  - proposal2_variable_fragments
+  - proposal3_length_gc_pair
+  - proposal4_protocol_families
+  - all_sixteen
+arms:
+  - predicted_gamma_score_beta0p1
+  - predicted_gamma_score_beta0p2
+  - predicted_gamma_score_beta0p4
+  - predicted_gamma_score_beta0p6
+  - predicted_gamma_score_beta0p8
+  - predicted_gamma_score_beta1p0
+  - pool_equal
+  - pool_score
+arm_overrides:
+  predicted_gamma_score_beta0p1:
+    reference_gauge: power_mean
+    reference_power_tau: 2.0
+    shape_orthogonalization: true
+    loss:
+      experiment_mode: mean_gradient_reweighted_nb
+      nb_mean_gradient_beta: 0.1
+  predicted_gamma_score_beta0p2:
+    reference_gauge: power_mean
+    reference_power_tau: 2.0
+    shape_orthogonalization: true
+    loss:
+      experiment_mode: mean_gradient_reweighted_nb
+      nb_mean_gradient_beta: 0.2
+  predicted_gamma_score_beta0p4:
+    reference_gauge: power_mean
+    reference_power_tau: 2.0
+    shape_orthogonalization: true
+    loss:
+      experiment_mode: mean_gradient_reweighted_nb
+      nb_mean_gradient_beta: 0.4
+  predicted_gamma_score_beta0p6:
+    reference_gauge: power_mean
+    reference_power_tau: 2.0
+    shape_orthogonalization: true
+    loss:
+      experiment_mode: mean_gradient_reweighted_nb
+      nb_mean_gradient_beta: 0.6
+  predicted_gamma_score_beta0p8:
+    reference_gauge: power_mean
+    reference_power_tau: 2.0
+    shape_orthogonalization: true
+    loss:
+      experiment_mode: mean_gradient_reweighted_nb
+      nb_mean_gradient_beta: 0.8
+  predicted_gamma_score_beta1p0:
+    reference_gauge: power_mean
+    reference_power_tau: 2.0
+    shape_orthogonalization: true
+    loss:
+      experiment_mode: mean_gradient_reweighted_nb
+      nb_mean_gradient_beta: 1.0
+support: full_cds
+max_epochs: 150
+early_stopping_patience: 10
+num_workers: 0
+batch_size: 32
+grouped_optimizer_batch:
+  enabled: true
+  target_unique_transcripts_per_optimizer_step: 32
+  auto_accumulate_grad_batches: true
+  accumulation_statistic: median
+  max_accumulate_grad_batches: 32
+  target_scope: per_rank
+  log_batch_structure: true
+execution_microbatching:
+  enabled: true
+  max_transcript_groups_per_forward: 32
+  max_pair_rows_per_forward: 512
+  max_padded_codon_tokens_per_forward: 256000
+  gradient_clip_val: 1.0
+score:
+  column: quality_rank_score
+  lower_is_better: true
+  power: 1
+  components: [depth, transcript_support, replicate_agreement]
+  support_reads_per_replica: 10
+  component_rank_universe: all_sixteen_within_each_depth
+  cohort: train_only
+  unavailable_components: [periodicity, cds_enrichment, rpf_length_center, rpf_length_spread, star_unique_mapping, star_total_mapping, rtrna_contamination]
+inputs:
+  capture_root: Datasets/Synthetic_realistic_tasep_capture_data
+  sequences: Datasets/data/sequence/MANE.selection.sequence_embeddings_with_css.parquet
+  gene_map: Datasets/data/sequence/MANE.selection.cds_codons.parquet
+  split: config/splits/synthetic_capture_seed42.json
+  training_config: config/config_ribounmix_v2_synthetic.yaml

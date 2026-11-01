@@ -1,0 +1,14 @@
+# Loss components are the only scientific intervention. Every arm uses the
+# same controlled counts, fixed alpha, architecture, split, and NB2 validation
+# selection score. These two regimes contrast exact bias cancellation with a
+# known residual reference distortion; the other regimes remain optional.
+study_id: synthetic_loss_ablation_v1
+regimes:
+  - complementary
+  - partial_cancellation
+arms:
+  nb_only: {raw_pcc: 0.0, vst_pcc: 0.0}
+  nb_raw: {raw_pcc: 0.5, vst_pcc: 0.0}
+  nb_vst: {raw_pcc: 0.0, vst_pcc: 0.5}
+  full: {raw_pcc: 0.5, vst_pcc: 0.5}
+selection_metric: val_nb_nll_raw

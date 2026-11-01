@@ -1,0 +1,22 @@
+# Model experiments on the already generated capture counts. No count resampling.
+study_id: synthetic_capture_experiments_v1
+training_seed: 42
+depths: [0.25, 2.0, 20.0]
+panels:
+  - proposal1_end_motifs
+  - proposal2_variable_fragments
+  - proposal3_length_gc_pair
+  - proposal4_protocol_families
+arms: [full_normalized, gamma_unity]
+# Optional panels: all_sixteen, all_seventeen_with_control.
+# Optional arm: full_original (the unnormalized product, as in older studies).
+max_cds_codons: 4000
+max_epochs: 150
+selection_metric: val_nb_nll_raw
+correction_head_dropout: 0.0
+inputs:
+  capture_root: Datasets/Synthetic_capture_data
+  sequences: Datasets/data/sequence/MANE.selection.sequence_embeddings_with_css.parquet
+  gene_map: Datasets/data/sequence/MANE.selection.cds_codons.parquet
+  split: config/splits/synthetic_capture_seed42.json
+  training_config: config/config_ribounmix_synthetic.yaml
