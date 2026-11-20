@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Multiprocessed, RAM-bounded analysis and HTML report generator for:
-results/ribounmix_v2_realistic_tasep_reformulations_123_b32_seed42
+results/ribounmix_realistic_tasep_reformulations_123_b32_seed42
 
 Features:
 - Uses multiprocessing (`spawn` context + `max_tasks_per_child`) with compact 1D NumPy arrays
@@ -15,8 +15,8 @@ Features:
   `analysis/` outputs (`per_transcript_metrics.csv`, `summary.csv`, `paired_comparisons.csv`,
   `status.csv`).
 - Renders a self-contained HTML report with MathJax and responsive tables to:
-  1. `Docs/RiboUnmixv2_realistic_tasep_reformulations_123_results.html`
-  2. `results/ribounmix_v2_realistic_tasep_reformulations_123_b32_seed42/analysis/RiboUnmixv2_realistic_tasep_reformulations_123_results.html`
+  1. `Docs/RiboUnmix_realistic_tasep_reformulations_123_results.html`
+  2. `results/ribounmix_realistic_tasep_reformulations_123_b32_seed42/analysis/RiboUnmix_realistic_tasep_reformulations_123_results.html`
 """
 from __future__ import annotations
 
@@ -40,16 +40,16 @@ import pandas as pd
 import pyarrow.parquet as pq
 import yaml
 
-from analyses.analyze_ribounmix_v2_tasep_quality import _load_truth, capture_truth
+from analyses.analyze_ribounmix_tasep_quality import _load_truth, capture_truth
 
-RUN_ROOT = ROOT / "results/ribounmix_v2_realistic_tasep_reformulations_123_b32_seed42"
-OLD_RUN_ROOT = ROOT / "results/ribounmix_v2_tasep_reformulations_123_b32_seed42"
+RUN_ROOT = ROOT / "results/ribounmix_realistic_tasep_reformulations_123_b32_seed42"
+OLD_RUN_ROOT = ROOT / "results/ribounmix_tasep_reformulations_123_b32_seed42"
 ANALYSIS_DIR = RUN_ROOT / "analysis"
 BIO_PARQUET = ROOT / "Datasets/Synthetic_realistic_tasep_capture_data/biological_references.parquet"
-TARGET_DOCS_HTML = ROOT / "Docs/RiboUnmixv2_realistic_tasep_reformulations_123_results.html"
-TARGET_ANALYSIS_HTML = ANALYSIS_DIR / "RiboUnmixv2_realistic_tasep_reformulations_123_results.html"
-TARGET_DOCS_CONCEPTUAL_HTML = ROOT / "Docs/RiboUnmixv2_identifiability_and_nb_loss_analysis.html"
-TARGET_ANALYSIS_CONCEPTUAL_HTML = ANALYSIS_DIR / "RiboUnmixv2_identifiability_and_nb_loss_analysis.html"
+TARGET_DOCS_HTML = ROOT / "Docs/RiboUnmix_realistic_tasep_reformulations_123_results.html"
+TARGET_ANALYSIS_HTML = ANALYSIS_DIR / "RiboUnmix_realistic_tasep_reformulations_123_results.html"
+TARGET_DOCS_CONCEPTUAL_HTML = ROOT / "Docs/RiboUnmix_identifiability_and_nb_loss_analysis.html"
+TARGET_ANALYSIS_CONCEPTUAL_HTML = ANALYSIS_DIR / "RiboUnmix_identifiability_and_nb_loss_analysis.html"
 
 PANELS_ORDER = [
     "all_sixteen",
@@ -1347,7 +1347,7 @@ def build_html(
   <header class="hero">
     <h1>RiboUnmix v2 (R1+R2+R3) on the Realistic From-Scratch TASEP Benchmark</h1>
     <p>
-      Comprehensive evaluation of <strong>RiboUnmix v2</strong> (<code>results/ribounmix_v2_realistic_tasep_reformulations_123_b32_seed42</code>)
+      Comprehensive evaluation of <strong>RiboUnmix v2</strong> (<code>results/ribounmix_realistic_tasep_reformulations_123_b32_seed42</code>)
       on the biophysically realistic dataset <code>Datasets/Synthetic_realistic_tasep_capture_data</code> across <strong>all 135 / 135 LUMI-completed tasks (100%)</strong>
       and <strong>1,920 held-out test transcripts</strong>. Includes multiprocessed gene-bootstrap confidence intervals, Oracle sequence-predictability ceilings,
       TASEP traffic-regime stratification (<code>dilute</code>, <code>moderate_traffic</code>, <code>high_queueing</code>), and epistatic pause quartile analysis.
@@ -1451,7 +1451,7 @@ def build_html(
     <h2>1. Direct Head-to-Head Summary: RiboUnmix v2 (R1+R2+R3) vs. RiboUnmix v1 (<code>normalized_*</code>), $\gamma=1$, and Count Pooling</h2>
     <p>
       All 15 <code>(panel, depth)</code> cells below are evaluated on the exact same <strong>1,920 held-out test transcripts</strong> from
-      <code>results/ribounmix_v2_realistic_tasep_reformulations_123_b32_seed42/analysis/per_transcript_metrics.csv</code>.
+      <code>results/ribounmix_realistic_tasep_reformulations_123_b32_seed42/analysis/per_transcript_metrics.csv</code>.
       Paired differences $\Delta K$-PCC and $\Delta$ Test <code>nb_crossreplica</code> report 1,000-draw gene-level bootstrap 95% confidence intervals comparing the best learned-$\gamma$ RiboUnmix v2 arm against RiboUnmix v1 (<code>normalized_gamma_equal</code>).
     </p>
     <div class="table-wrap">
@@ -1589,7 +1589,7 @@ def build_html(
       <div class="mini-card" style="border: 1.5px solid #1d4ed8; background: #eff6ff;">
         <h4 style="color: #1e40af;">3.1 Exact Structural Symmetry &amp; the Reference Conservation Gauge</h4>
         <p style="font-size: 0.88rem; margin: 0.35rem 0;">
-          In <code>RiboUnmixv2Model</code>, the predicted mean for library $d$, transcript $t$, codon $i$ is $\mu_{{d,t,i}} = A_{{d,t}} P_{{d,t,i}}$ with:
+          In <code>RiboUnmix</code>, the predicted mean for library $d$, transcript $t$, codon $i$ is $\mu_{{d,t,i}} = A_{{d,t}} P_{{d,t,i}}$ with:
         </p>
         <p style="font-size: 0.86rem; margin: 0.35rem 0;">
           $$P_{{d,t,i}} = \frac{{L_{{t,i}}\,\gamma_{{d,t,i}}}}{{\frac{{1}}{{N_t}}\sum_{{j=1}}^{{N_t}} L_{{t,j}}\,\gamma_{{d,t,j}}}}, \qquad \log \gamma_{{d,t,i}} = \tilde{{a}}_{{d,t,i}} - c_{{\tau,t,i}}$$
@@ -1814,7 +1814,7 @@ def build_html(
         </tbody>
       </table>
     </div>
-    <pre><code># Recommended NB-only loss configuration in config/config_ribounmix_v2_synthetic.yaml:
+    <pre><code># Recommended NB-only loss configuration in config/config_ribounmix_tasep.yaml:
 loss:
   experiment_mode: fixed_alpha
   replica_nb_weight: 1.0
@@ -1873,7 +1873,7 @@ loss:
     <h2>7. Complete 135-Task Inventory &amp; Local <code>runs/</code> Sync Status (135 / 135 Complete)</h2>
     <p>
       All 135 tasks finished with <code>status: "complete"</code> on LUMI and all <strong>{n_local_synced} / {n_total} (100%)</strong> task directories under
-      <code>results/ribounmix_v2_realistic_tasep_reformulations_123_b32_seed42/runs/</code> are synced locally.
+      <code>results/ribounmix_realistic_tasep_reformulations_123_b32_seed42/runs/</code> are synced locally.
       Every neural task below reports its exact selected validation checkpoint epoch, early-stopping termination epoch, validation <code>nb_crossreplica</code>, and held-out test metrics across $K_t$, $K_t^{{\text{{seq}}}}$, $H_t^{{(\tau),\text{{seq}}}}$, $\bar{{q}}_t$, and $\log\gamma_{{d,t}}$.
     </p>
     <pre><code># Re-generate all summary CSVs and this HTML report at any time:
@@ -1911,7 +1911,7 @@ loss:
   <section class="card" id="sec-learned-alpha" style="border: 2px solid #047857;">
     <h2>8. Three-Campaign Progression: Composite Loss vs. Pure NB-Only (<code>fixed_alpha=0.10</code>) vs. Pure NB-Only (<code>alpha_mode: learned</code>)</h2>
     <div class="callout emerald">
-      <strong>New Campaign Update (<code>results/ribounmix_v2_realistic_tasep_reformulations_123_nb_only_learned_alpha_b32_seed42</code> — 119/135 Completed + 16 Live Validation Checkpoints):</strong>
+      <strong>New Campaign Update (<code>results/ribounmix_realistic_tasep_reformulations_123_nb_only_learned_alpha_b32_seed42</code> — 119/135 Completed + 16 Live Validation Checkpoints):</strong>
       Enabling <code>model.alpha_mode: learned</code> (<code>loss.experiment_mode: standard_nb</code>) on top of the pure NB-only loss yields three key empirical results across the 1,920 test transcripts:
       <ol style="margin: 0.35rem 0 0 1.1rem; padding: 0;">
         <li><strong>Universal Reduction in Held-Out Cross-Replica NB2 NLL at High &amp; Moderate Depth ($E=20.0, 2.0$):</strong> At $E=20.0$, held-out <code>nb_crossreplica</code> drops across <strong>every single panel and arm</strong>: by <strong>$-0.109\text{{ to }}-0.128$ nats</strong> on <code>all_sixteen</code> (from $2.368 \to \mathbf{{2.258}}$ on validation <code>predicted_gamma_score</code> and $2.472 \to \mathbf{{2.343}}$ on test <code>predicted_unity</code>), by <strong>$-0.034\text{{ to }}-0.126$ nats</strong> on <code>proposal3</code>, by <strong>$-0.022\text{{ to }}-0.078$ nats</strong> on <code>proposal2</code>, and by <strong>$-0.026\text{{ to }}-0.210$ nats</strong> on <code>proposal1</code> (100% per-gene win rate on unity arms).</li>
@@ -2893,7 +2893,7 @@ def build_conceptual_html(
       <span class="badge">Reaches $95.8\%\text{{--}}99.4\%$ of Theoretical Gauge Ceiling $\text{{PCC}}(H_t^{{(\tau),\text{{seq}}}}, K_t)$</span>
       <span class="badge">Beats Equal &amp; Weighted Averages by $+0.19\text{{ to }}+0.52$ PCC at $E=0.25$</span>
       <span class="badge">Beats Averages on High-Queueing mRNAs by $+0.17\text{{ to }}+0.38$ PCC at All Depths</span>
-      <a class="badge" href="RiboUnmixv2_realistic_tasep_reformulations_123_results.html">&larr; Open Full 135/135 Benchmark Report</a>
+      <a class="badge" href="RiboUnmix_realistic_tasep_reformulations_123_results.html">&larr; Open Full 135/135 Benchmark Report</a>
       <span class="badge">Updated: {now_str}</span>
     </div>
   </header>
@@ -2990,7 +2990,7 @@ def build_conceptual_html(
       <div class="mini-card" style="border: 1.5px solid #be123c; background: #fff1f2;">
         <h4 style="color: #9f1239;">Mechanism 1: The Test-Time &ldquo;Count-Free Bottleneck&rdquo; ($L_t(\text{{seq}}_t)$ Throws Away 100% of Test Reads)</h4>
         <p style="font-size: 0.86rem; margin: 0.35rem 0;">
-          In <code>RiboUnmixv2Model.forward()</code>, the biological profile $L_{{t,i}} = \mathcal{{N}}_t(\exp(\text{{BiGRU}}_{{\text{{bio}}}}(\text{{seq}}_t)_i))$ is a <strong>pure function of the mRNA sequence $\text{{seq}}_t$ alone</strong> &mdash; it takes <strong>zero count input $Y_{{d,t,r,i}}$ at test time</strong>.
+          In <code>RiboUnmix.forward()</code>, the biological profile $L_{{t,i}} = \mathcal{{N}}_t(\exp(\text{{BiGRU}}_{{\text{{bio}}}}(\text{{seq}}_t)_i))$ is a <strong>pure function of the mRNA sequence $\text{{seq}}_t$ alone</strong> &mdash; it takes <strong>zero count input $Y_{{d,t,r,i}}$ at test time</strong>.
         </p>
         <ul style="margin: 0.35rem 0 0 1.1rem; padding: 0; font-size: 0.85rem;">
           <li>In <code>Synthetic_realistic_tasep_capture_data</code>, true dwell is $K_{{t,i}} \propto K_{{t,i}}^{{\text{{seq}}}}(\text{{seq}}_t)\cdot \exp(\delta_{{t,i}})$, where $\delta_{{t,i}}$ ($\sigma_\delta \approx 0.26$) is a gene-idiosyncratic 3D epistatic folding GP that is <strong>statistically independent of local sequence on unseen test genes</strong>.</li>
@@ -3202,7 +3202,7 @@ def build_conceptual_html(
 
     <h3>2.2 Four Concrete Proposals to Induce Biophysical &amp; Technical Biases in RiboUnmix v2</h3>
     <p style="font-size:0.9rem;color:var(--muted);margin-top:0;">
-      Why does the current model absorb shared panel bias $C_{{\tau,t}}^*$ into $L_t$ (limiting Tier 1 on <code>proposal1</code> and <code>proposal4</code>)? Because in <code>RiboUnmixv2Model</code>, both <code>SharedProfileModel</code> ($L_{{t,i}}$) and <code>DatasetBiasSubmodel</code> ($\gamma_{{d,t,i}}$) are <strong>symmetric, unconstrained full-CDS 2-layer BiGRUs</strong> fed with the exact same sequence features! To make $C_{{\tau,t}}^*$ identifiable and push Tier 1 ($\text{{PCC}}(H_t^{{(\tau),\text{{seq}}}}, K_t)$) toward Tier 2 ($0.9327$) and Tier 3 ($0.9597$), we should introduce four targeted inductive biases:
+      Why does the current model absorb shared panel bias $C_{{\tau,t}}^*$ into $L_t$ (limiting Tier 1 on <code>proposal1</code> and <code>proposal4</code>)? Because in <code>RiboUnmix</code>, both <code>SharedProfileModel</code> ($L_{{t,i}}$) and <code>DatasetBiasSubmodel</code> ($\gamma_{{d,t,i}}$) are <strong>symmetric, unconstrained full-CDS 2-layer BiGRUs</strong> fed with the exact same sequence features! To make $C_{{\tau,t}}^*$ identifiable and push Tier 1 ($\text{{PCC}}(H_t^{{(\tau),\text{{seq}}}}, K_t)$) toward Tier 2 ($0.9327$) and Tier 3 ($0.9597$), we should introduce four targeted inductive biases:
     </p>
 
     <div class="grid-2">
@@ -3223,7 +3223,7 @@ def build_conceptual_html(
           <strong>Physical Reality:</strong> Technical capture is a <strong>survival probability</strong> $c_{{d,t,i}} \in (0, 1]$ ($\log c_{{d,t,i}} \le 0$): protocol steps <em>deplete</em> footprints at unfavorable motifs or GC extremes, never amplify them above $100\%$. Currently, subtracting the within-transcript mean $\tilde{{a}}_{{d,t,i}} = a_{{d,t,i}} - \langle a_{{d,t,\cdot}}\rangle_i$ before reference centering destroys the sign of $a_{{d,t,i}}$.
         </p>
         <p style="font-size: 0.86rem; margin: 0.35rem 0 0;">
-          <strong>Architectural Change in <code>RiboUnmixv2Model</code>:</strong>
+          <strong>Architectural Change in <code>RiboUnmix</code>:</strong>
           Parameterize raw technical log-retention as strictly non-positive:
           $$\log c_{{d,t,i}} = -\operatorname{{softplus}}(z_{{d,t,i}}) \le 0 \quad \Longleftrightarrow \quad c_{{d,t,i}} \in (0, 1],$$
           and apply an <strong>asymmetric upper-envelope sparsity prior</strong> before simplex normalization:
@@ -3384,7 +3384,7 @@ def build_conceptual_html(
         </tbody>
       </table>
     </div>
-    <pre><code># Active NB-only loss configuration in config/config_ribounmix_v2_synthetic.yaml &amp; LUMI designs:
+    <pre><code># Active NB-only loss configuration in config/config_ribounmix_tasep.yaml &amp; LUMI designs:
 loss:
   experiment_mode: fixed_alpha
   replica_nb_weight: 1.0
@@ -3394,10 +3394,10 @@ loss:
   sample_reduction: transcript_balanced
   nb_sequence_reduction: length_tempered</code></pre>
 
-    <h3>3.4 Empirical Verification on the Full 135-Run Realistic TASEP Campaign (<code>ribounmix_v2_realistic_tasep_reformulations_123_nb_only_b32_seed42</code>)</h3>
+    <h3>3.4 Empirical Verification on the Full 135-Run Realistic TASEP Campaign (<code>ribounmix_realistic_tasep_reformulations_123_nb_only_b32_seed42</code>)</h3>
     <div class="callout emerald">
       <strong>Full 135-Run Campaign Result:</strong>
-      Comparing <code>results/ribounmix_v2_realistic_tasep_reformulations_123_nb_only_b32_seed42</code> (Pure NB2) against <code>results/ribounmix_v2_realistic_tasep_reformulations_123_b32_seed42</code> (Composite NB2 + 0.5 Raw PCC + 0.5 VST PCC) across all 1,920 test transcripts confirms three major findings:
+      Comparing <code>results/ribounmix_realistic_tasep_reformulations_123_nb_only_b32_seed42</code> (Pure NB2) against <code>results/ribounmix_realistic_tasep_reformulations_123_b32_seed42</code> (Composite NB2 + 0.5 Raw PCC + 0.5 VST PCC) across all 1,920 test transcripts confirms three major findings:
       <ol style="margin: 0.35rem 0 0 1.1rem; padding: 0;">
         <li><strong>Massive $20\%$ to $51\%$ Error Reduction in Relative Capture Bias (<code>rmse_log_gamma_centered</code>):</strong> Removing the noisy raw/VST PCC shape penalties stops <code>DatasetBiasSubmodel</code> from fitting Poisson count fluctuations on low/moderate-depth codons, cutting <code>rmse_log_gamma_centered</code> nearly in half at $E=0.25$ and $E=2.0$ across every panel (and by $-29.3\%$ at $E=20.0$ on <code>proposal4</code>).</li>
         <li><strong>Improved Held-Out Cross-Replica NB2 NLL &amp; High-Depth ($E=20.0$) Spike Recovery:</strong> At $E=20.0$, <code>predicted_gamma_score_tau3</code> improves on <code>all_sixteen</code> from $0.8321 \to \mathbf{{0.8425}}$ ($+0.0104$ K-PCC, $+0.0115$ Top-10% Stall Recall, $+0.0103$ $K_{{\text{{seq}}}}$-PCC), and Local Peak Recall improves across panels (e.g., $0.7033 \to \mathbf{{0.7567}}$ on <code>proposal4</code> at $E=20.0$).</li>
@@ -3579,7 +3579,7 @@ loss:
       </table>
     </div>
 
-    <h3>3.5 Empirical Evaluation of <code>model.alpha_mode: learned</code> (<code>ribounmix_v2_realistic_tasep_reformulations_123_nb_only_learned_alpha_b32_seed42</code>)</h3>
+    <h3>3.5 Empirical Evaluation of <code>model.alpha_mode: learned</code> (<code>ribounmix_realistic_tasep_reformulations_123_nb_only_learned_alpha_b32_seed42</code>)</h3>
     <div class="callout emerald">
       <strong>Learned Overdispersion Campaign Results (119/135 Tasks Completed + 16 Live Validation Checkpoints):</strong>
       Testing Solution C (<code>model.alpha_mode: learned</code>, <code>loss.experiment_mode: standard_nb</code>) across the realistic TASEP benchmark reveals three major findings:
@@ -3772,7 +3772,7 @@ loss:
         <li><strong>How RiboUnmix v1 Protected Peaks Using $\beta$ (<code>nb_mean_gradient_beta</code>) + <code>x.detach()</code>:</strong>
           In RiboUnmix v1 (<code>NegativeBinomialProfileLoss</code> in <code>Models/RiboUnmixLightningModule.py</code>, lines 341&ndash;598), two separate mechanisms prevented learned dispersion $\alpha_{{d,t,i}}$ (<code>DatasetLogSigmaHead</code>) from suppressing peak predictions:
           <ul>
-            <li><strong>Trunk Gradient Stop (<code>x.detach()</code>):</strong> In <code>DatasetBiasSubmodel.forward</code> (line 366) and <code>RiboUnmixv2Model._predict_bias_fields</code> (line 389), <code>self.log_sigma_head(x=x.detach(), mask=mask_b)</code> detaches the shared <code>BiGRUContextEncoder</code> trunk features so $\partial \ell / \partial \log \alpha_{{d,t,i}}$ updates only the 2-layer MLP head and does not corrupt the BiGRU hidden states. <em>This <code>x.detach()</code> is active in v2.</em></li>
+            <li><strong>Trunk Gradient Stop (<code>x.detach()</code>):</strong> In <code>DatasetBiasSubmodel.forward</code> (line 366), <code>self.log_sigma_head(x=x.detach(), mask=mask_b)</code> detaches the shared <code>BiGRUContextEncoder</code> trunk features so $\partial \ell / \partial \log \alpha_{{d,t,i}}$ updates only the MLP head and does not corrupt the BiGRU hidden states. <em>This <code>x.detach()</code> is active in RiboUnmix.</em></li>
             <li><strong>Detached Mean-Gradient Reweighting via $\beta \in [0, 1]$ (<code>loss.nb_mean_gradient_beta</code>, default $0.5$ in v1):</strong> Even when $\log \alpha_{{d,t,i}}$ is detached from the trunk, the <strong>predicted value</strong> $\hat{{\alpha}}_{{d,t,i}}$ directly enters the denominator of the NB2 gradient with respect to $\log \mu_{{d,t,i}}$:
               $$-\frac{{\partial \ell_{{\text{{NB2}}}}}}{{\partial \log \mu_{{d,t,i}}}} = \frac{{Y_{{d,t,r,i}} - \mu_{{d,t,i}}}}{{1 + \alpha_{{d,t,i}}\,\mu_{{d,t,i}}}}.$$
               At pause peaks ($\mu_{{d,t,i}} \gg 1$) or whenever $\hat{{\alpha}}_{{d,t,i}}$ is inflated by unmodeled variance, $1 + \alpha_{{d,t,i}}\mu_{{d,t,i}}$ strongly damps the gradient on $\log \mu_{{d,t,i}}$ (and thus on $\log L_{{t,i}}$). RiboUnmix v1 multiplied the per-codon NB2 NLL (with $\operatorname{{stopgrad}}(\log \alpha)$ so $\alpha$ still learns exact NB2 MLE) by $w_{{d,t,i}}^{{(\beta)}} = \operatorname{{stopgrad}}\!\big((1 + \alpha_{{d,t,i}}\mu_{{d,t,i}})^\beta\big)$, restoring the peak gradient:
@@ -3901,8 +3901,8 @@ def main() -> None:
     shutil.copyfile(TARGET_DOCS_CONCEPTUAL_HTML, TARGET_ANALYSIS_CONCEPTUAL_HTML)
 
     for extra_root in (
-        ROOT / "results/ribounmix_v2_realistic_tasep_reformulations_123_nb_only_b32_seed42/analysis",
-        ROOT / "results/ribounmix_v2_realistic_tasep_reformulations_123_nb_only_learned_alpha_b32_seed42/analysis",
+        ROOT / "results/ribounmix_realistic_tasep_reformulations_123_nb_only_b32_seed42/analysis",
+        ROOT / "results/ribounmix_realistic_tasep_reformulations_123_nb_only_learned_alpha_b32_seed42/analysis",
     ):
         if extra_root.exists():
             shutil.copyfile(TARGET_DOCS_HTML, extra_root / TARGET_DOCS_HTML.name)

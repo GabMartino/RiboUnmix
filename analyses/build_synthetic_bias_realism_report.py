@@ -54,7 +54,7 @@ def main():
               P / "summary.csv", ROOT / "Docs/TODO/RiboUnmix_experiment_roadmap.html",
               ROOT / "Docs/TODO/RiboUnmix_detailed_experimental_protocols.md",
               ROOT / "ICLR_draft/sections/appendix/3_synthetic_creation.tex",
-              ROOT / "ICLR_draft/tables/synthetic_biases.tex", ROOT / "Models/RiboUnmixModel/RiboUnmixModel.py"]
+              ROOT / "ICLR_draft/tables/synthetic_biases.tex", ROOT / "Models/RiboUnmix/RiboUnmix.py"]
     input_hashes = [{"path": str(p.relative_to(ROOT)), "sha256": hashlib.sha256(p.read_bytes()).hexdigest()} for p in inputs]
     for d in [A, R, P]:
         m = json.loads((d / "manifest.json").read_text())

@@ -10,11 +10,11 @@
   with `★`, and marks the best neural V2 configuration in each cell with `◆` when pooling wins.
 
 Outputs:
-- Docs/RiboUnmixv2_learned_alpha_peak_attenuation_and_beta_analysis.html
-- results/ribounmix_v2_realistic_tasep_reformulations_123_nb_only_learned_alpha_b32_seed42/analysis/RiboUnmixv2_learned_alpha_peak_attenuation_and_beta_analysis.html
-- results/ribounmix_v2_realistic_tasep_reformulations_123_nb_only_learned_alpha_beta_sweep_b32_seed42/analysis/RiboUnmixv2_learned_alpha_peak_attenuation_and_beta_analysis.html
-- results/ribounmix_v2_realistic_tasep_reformulations_123_nb_only_learned_alpha_beta_sweep_decoupled_b32_seed42/analysis/RiboUnmixv2_learned_alpha_peak_attenuation_and_beta_analysis.html
-- results/ribounmix_v2_realistic_tasep_reformulations_123_nb_only_learned_alpha_beta_sweep_dnso_b32_seed42/analysis/RiboUnmixv2_learned_alpha_peak_attenuation_and_beta_analysis.html
+- Docs/RiboUnmix_learned_alpha_peak_attenuation_and_beta_analysis.html
+- results/ribounmix_realistic_tasep_reformulations_123_nb_only_learned_alpha_b32_seed42/analysis/RiboUnmix_learned_alpha_peak_attenuation_and_beta_analysis.html
+- results/ribounmix_realistic_tasep_reformulations_123_nb_only_learned_alpha_beta_sweep_b32_seed42/analysis/RiboUnmix_learned_alpha_peak_attenuation_and_beta_analysis.html
+- results/ribounmix_realistic_tasep_reformulations_123_nb_only_learned_alpha_beta_sweep_decoupled_b32_seed42/analysis/RiboUnmix_learned_alpha_peak_attenuation_and_beta_analysis.html
+- results/ribounmix_realistic_tasep_reformulations_123_nb_only_learned_alpha_beta_sweep_dnso_b32_seed42/analysis/RiboUnmix_learned_alpha_peak_attenuation_and_beta_analysis.html
 """
 from __future__ import annotations
 
@@ -30,19 +30,19 @@ import numpy as np
 import pandas as pd
 from scipy.signal import find_peaks
 
-from analyses.analyze_ribounmix_v2_tasep_quality import _load_truth, mean_one
+from analyses.analyze_ribounmix_tasep_quality import _load_truth, mean_one
 
-FIXED_ROOT = ROOT / "results/ribounmix_v2_realistic_tasep_reformulations_123_nb_only_b32_seed42"
-LEARN_ROOT = ROOT / "results/ribounmix_v2_realistic_tasep_reformulations_123_nb_only_learned_alpha_b32_seed42"
-BETA_ROOT = ROOT / "results/ribounmix_v2_realistic_tasep_reformulations_123_nb_only_learned_alpha_beta_sweep_b32_seed42"
-DEC_ROOT = ROOT / "results/ribounmix_v2_realistic_tasep_reformulations_123_nb_only_learned_alpha_beta_sweep_decoupled_b32_seed42"
-DNSO_ROOT = ROOT / "results/ribounmix_v2_realistic_tasep_reformulations_123_nb_only_learned_alpha_beta_sweep_dnso_b32_seed42"
+FIXED_ROOT = ROOT / "results/ribounmix_realistic_tasep_reformulations_123_nb_only_b32_seed42"
+LEARN_ROOT = ROOT / "results/ribounmix_realistic_tasep_reformulations_123_nb_only_learned_alpha_b32_seed42"
+BETA_ROOT = ROOT / "results/ribounmix_realistic_tasep_reformulations_123_nb_only_learned_alpha_beta_sweep_b32_seed42"
+DEC_ROOT = ROOT / "results/ribounmix_realistic_tasep_reformulations_123_nb_only_learned_alpha_beta_sweep_decoupled_b32_seed42"
+DNSO_ROOT = ROOT / "results/ribounmix_realistic_tasep_reformulations_123_nb_only_learned_alpha_beta_sweep_dnso_b32_seed42"
 
-OUT_DOCS = ROOT / "Docs/RiboUnmixv2_learned_alpha_peak_attenuation_and_beta_analysis.html"
-OUT_ANALYSIS = LEARN_ROOT / "analysis/RiboUnmixv2_learned_alpha_peak_attenuation_and_beta_analysis.html"
-OUT_BETA_ANALYSIS = BETA_ROOT / "analysis/RiboUnmixv2_learned_alpha_peak_attenuation_and_beta_analysis.html"
-OUT_DEC_ANALYSIS = DEC_ROOT / "analysis/RiboUnmixv2_learned_alpha_peak_attenuation_and_beta_analysis.html"
-OUT_DNSO_ANALYSIS = DNSO_ROOT / "analysis/RiboUnmixv2_learned_alpha_peak_attenuation_and_beta_analysis.html"
+OUT_DOCS = ROOT / "Docs/RiboUnmix_learned_alpha_peak_attenuation_and_beta_analysis.html"
+OUT_ANALYSIS = LEARN_ROOT / "analysis/RiboUnmix_learned_alpha_peak_attenuation_and_beta_analysis.html"
+OUT_BETA_ANALYSIS = BETA_ROOT / "analysis/RiboUnmix_learned_alpha_peak_attenuation_and_beta_analysis.html"
+OUT_DEC_ANALYSIS = DEC_ROOT / "analysis/RiboUnmix_learned_alpha_peak_attenuation_and_beta_analysis.html"
+OUT_DNSO_ANALYSIS = DNSO_ROOT / "analysis/RiboUnmix_learned_alpha_peak_attenuation_and_beta_analysis.html"
 
 BETA_ARMS = [
     ("predicted_gamma_score_beta0p1", "beta0p1", 0.1),
@@ -892,7 +892,7 @@ def main() -> None:
 
     <h3>5.1 Root Cause 1: Train / Validation Objective Mismatch Causes Random Epoch Selection on a $10^{{-5}}$ Flat Plateau</h3>
     <p>
-      In <code>Models/RiboUnmixv2LightningModule.py</code>, training with $\beta &gt; 0$ minimizes the $\beta$-weighted surrogate <code>opt_pair</code>, but <code>ModelCheckpoint</code> and <code>EarlyStopping</code> monitor <code>val_nb_crossreplica</code>, which evaluates <code>replica_nb_scores</code> with <strong>unweighted $\beta = 0.0$</strong>.
+      In <code>Models/RiboUnmixLightningModule.py</code>, training with $\beta &gt; 0$ minimizes the $\beta$-weighted surrogate <code>opt_pair</code>, but <code>ModelCheckpoint</code> and <code>EarlyStopping</code> monitor <code>val_nb_crossreplica</code>, which evaluates <code>replica_nb_scores</code> with <strong>unweighted $\beta = 0.0$</strong>.
       Because $90\%$ of codons are background codons and high-count peaks are downweighted by $(1 + \alpha\mu)^{{-1}}$ in unweighted NB2, once <code>DatasetLogSigmaHead</code> adjusts $\hat{{\alpha}}$, <strong><code>val_nb_crossreplica</code> becomes flat to the 4th&ndash;5th decimal place ($\sim 10^{{-5}}$) across epochs 7&ndash;19</strong> while peak recall is still actively sharpening.
     </p>
 

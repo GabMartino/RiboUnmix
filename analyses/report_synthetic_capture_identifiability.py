@@ -76,8 +76,8 @@ def render(audit: Path, replace_report: bool = False) -> None:
 
     source_links = [link(ROOT / name, name) for name in (
         "run_synthetic_capture_bias.py", "Utils/synthetic_capture_features.py",
-        "run_synthetic_capture_experiments.py", "Models/RiboUnmixModel/RiboUnmixModel.py",
-        "Models/RiboUnmixModel/SharedProfileModel.py", "Models/RiboUnmixModel/DatasetBiasSubmodel.py",
+        "run_synthetic_capture_experiments.py", "Models/RiboUnmix/RiboUnmix.py",
+        "Models/RiboUnmix/SharedProfileModel.py", "Models/RiboUnmix/DatasetBiasSubmodel.py",
         "analyses/audit_synthetic_capture_identifiability.py",
         "analyses/configs/synthetic_capture_identifiability_20261007.json",
     )]

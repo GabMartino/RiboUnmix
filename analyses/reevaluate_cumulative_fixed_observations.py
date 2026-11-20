@@ -207,8 +207,8 @@ def evaluation_signature():
     functions = (local_config, load_observations, observed_dataset, evaluate_task)
     model_sources = [
         'Models/RiboUnmixLightningModule.py',
-        'Models/RiboUnmixModel/RiboUnmixModel.py',
-        'Models/RiboUnmixModel/DatasetBiasSubmodel.py',
+        'Models/RiboUnmix/RiboUnmix.py',
+        'Models/RiboUnmix/DatasetBiasSubmodel.py',
         'Dataloaders/RiboUnmixMultiDataset/RiboUnmixMultiDataset.py',
         'Dataloaders/RiboUnmixMultiDataset/RiboUnmixMultiDatasetDataModule.py',
         'analyses/analyze_real_panel_posthoc_robustness_streaming.py',

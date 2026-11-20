@@ -191,26 +191,22 @@ model:
     # This parquet has fra=[1,0,0] at every position, so it has zero variance.
     fra: {dimension: 3, route: none, scale: 1.0}
 
-  # --- Minimal queue-load model ---
-  # S[d,t]     = mean over valid positions of the target (mean gauge, not learned)
-  # L_bio       = normalized biological load, so mean_valid(L_bio)=1.
-  # rho         = L_bio / (1 + L_bio). High rho marks locally saturated peaks.
-  # lambda      = log(1 + L_bio), so L_bio = rho / (1 - rho).
-  # Mean model: mu = S * gamma * L_bio.
-  # Gamma starts neutral at 1. Mean(score^2) regularization can pull dataset
-  # adaptation back toward the shared L_bio baseline.
+  # --- Canonical RiboUnmix normalized decoder ---
+  # P[t,d] = N(L_bio[t] * gamma[t,d]),  mu[t,d] = S[t,d] * P[t,d]
+  # L_bio  = mean-one shared sequence profile predicted from X_t alone
+  # gamma  = positive dataset-conditioned multiplicative correction anchored
+  #          across the fixed reference panel R with weights pi_d.
   init_gamma: 1.0
-  # gamma = exp(centered_log_score): strictly positive on valid positions and
-  # equal to one at the neutral score.
-  # Mass conservation: renormalize the shape gamma*L_bio to mean 1
-  # over valid positions before applying S, so mean_valid(mu) = S exactly and
-  # sum(mu) = sum(target). Makes zero-suppression mass-neutral (mass leaves the
-  # zeros and lands on the peaks). gamma/L_bio stay per-position interpretable.
-  mass_conservation: true
+  ribounmix:
+    amplitude_mode: predicted
+    correction_mode: learned
+    reference_gauge: power_mean
+    reference_power_tau: 2.0
+    shape_orthogonalization: true
+  mass_conservation: false
   alpha_mode: learned
   fixed_alpha: 0.1
-  # Geometric anchoring of dataset-specific gamma. This removes a multiplicative
-  # reference ambiguity when enough same-transcript datasets are present.
+  # Fixed-reference anchoring of dataset-specific gamma.
   gamma_centering:
     # fixed_reference is deterministic across training, validation, prediction,
     # singleton inference, requested partners, batch size, ordering, and DDP

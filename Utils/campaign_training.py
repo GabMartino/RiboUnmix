@@ -46,15 +46,15 @@ def initialization_audit(cfg):
     import lightning as pl
     import torch
     from torch.nn.utils.rnn import pack_padded_sequence
-    from Models.RiboUnmixModel import RiboUnmixModel
-    from Models.RiboUnmixLightningModule import NegativeBinomialProfileLoss
+    from Models.RiboUnmix import RiboUnmix
+    from Models.RiboUnmixLightningModule import replica_nb_scores
     from main_ribounmix_multidataset import resolve_gamma_reference_panel
 
     pl.seed_everything(int(cfg['experiment']['seed']), workers=True)
     encoding = {k: yaml.safe_load(Path(v).read_text()) for k, v in cfg['paths']['encodings'].items()}
     reference = resolve_gamma_reference_panel(cfg=OmegaConf.create(cfg),
         experiment_datasets=cfg['experiment']['dataset'], dataset_encoding=encoding['datasets'])
-    model = RiboUnmixModel(model_configs=cfg['model'], eps=float(cfg['model'].get('eps', 1e-8)),
+    model = RiboUnmix(model_configs=cfg['model'], eps=float(cfg['model'].get('eps', 1e-8)),
         selected_dataset_names=reference['selected_names'], selected_dataset_ids=reference['selected_ids'],
         reference_dataset_names=reference['reference_names'], reference_dataset_ids=reference['reference_ids'],
         reference_dataset_quality_weights=reference['reference_quality'],
@@ -75,8 +75,13 @@ def initialization_audit(cfg):
         mask=mask, codon_ids=torch.tensor([[encoding['codon']['AAA']] * 8]),
         id_datasets=torch.tensor([reference['selected_ids'][0]]), target=target,
         sample_ids=['initialization_probe'], transcript_group_index=torch.tensor([0]))
-    loss = NegativeBinomialProfileLoss(experiment_mode='standard_nb', nb_mean_gradient_beta=0)(
-        mu_phys=None, log_mu_phys=extra['log_mu'], log_sigma=alpha, y_true=target, mask=mask)
+    loss = replica_nb_scores(
+        target[:, None, :],
+        extra['log_mu'],
+        alpha,
+        mask,
+        torch.ones(1, 1, dtype=torch.bool),
+    ).mean()
     loss.backward()
     if not all(p.grad is None or bool(torch.isfinite(p.grad).all()) for p in model.parameters()):
         raise ValueError('Nonfinite gradient in production initialization probe.')

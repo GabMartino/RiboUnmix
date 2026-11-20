@@ -14,11 +14,6 @@ built with PyTorch, Lightning, and Hydra.
 [Training configuration](config/config_ribounmix_multidataset.yaml) ·
 [Repository alignment](Docs/repository_alignment.md)
 
-> **Checkout status:** the public source migration is incomplete at the remote
-> revision audited on 24 September 2026. The canonical model and entrypoints must
-> be included together with these docs. If your clone has compatibility wrappers
-> but no `Models/RiboUnmixModel/`, see the [alignment report](Docs/repository_alignment.md).
-
 ## Start here
 
 | You want to… | Start with… | What you need |
@@ -71,23 +66,22 @@ For transcript `t`, dataset `d`, and valid codon `i`:
 |---|---|
 | `L_bio[t, i]` | Positive shared profile from sequence; normalized to mean one |
 | `gamma[d, t, i]` | Positive dataset-conditioned multiplicative correction |
-| `S[d, t]` | Mean of the **observed target** over valid positions |
-| `alpha[d, t, i]` | NB2 dispersion; variance is `mu + alpha * mu²` |
+| `S[d, t]` | Count scale per codon (predicted from sequence, dataset embedding, and exposure by default; also supports profiled NB2 or observed-mean modes) |
+| `alpha[d, t, i]` | NB2 dispersion (fixed or learned); variance is `mu + alpha * mu²` |
 
 The two branches have independent recurrent encoders. The dataset branch uses
 sequence, dataset identity, and position; it does not consume `L_bio`.
 
 ```text
-shape = gamma * L_bio
-
-mass_conservation = true:   mu = S * shape / mean_valid(shape)
-mass_conservation = false:  mu = S * shape
+P[t, d, i]  = (L_bio[t, i] * gamma[d, t, i]) / mean_valid(L_bio * gamma)
+mu[t, d, i] = S[d, t] * P[t, d, i]
 ```
 
-Fixed-reference centering anchors log-gamma to a specified dataset panel and
-removes its positional constant when the configured centering conditions hold.
+Fixed-reference anchoring enforces a pointwise $\tau$-power conservation gauge
+(default $\tau=2$, plus $\tau=1$ arithmetic and $\tau \to 0$ geometric options)
+across the configured reference panel with weights $\pi_d$.
 The choice of reference panel and weights is part of the model definition.
-`log_sigma` in existing exports is the historical name for **log(alpha)**.
+`log_sigma` in saved exports is the historical name for **log(alpha)**.
 
 ![An explicitly simulated example showing two count profiles, their generating shared profile, and dataset corrections. These are not fitted results.](Docs/assets/ribounmix_profiles.svg)
 
@@ -150,9 +144,9 @@ change the scientific comparison even when the model class is unchanged.
 
 | Setting | Real-data default | Benchmark default | Synthetic default |
 |---|---|---|---|
-| Mass conservation | Enabled | Disabled | Disabled |
-| Gamma reference | Fixed panel | Batch-grouped; singleton fallback | Fixed panel |
-| NB formulation | Standard NB2 | Mean-gradient reweighted NB2 | Standard NB2 |
+| Decoder shape | Normalized `P = N(L_bio * gamma)` | Normalized `P = N(L_bio * gamma)` | Normalized `P = N(L_bio * gamma)` |
+| Gamma reference | Fixed panel (`power_mean`, $\tau=2$) | Fixed panel (singleton fallback) | Fixed panel (`power_mean` / `arithmetic`) |
+| NB formulation | Standard NB2 | Mean-gradient reweighted NB2 | Pure NB2 (fixed or learned $\alpha$) |
 | Sample reduction | Transcript balanced | Global weighted | Transcript balanced |
 
 The loss combines raw-replica NB2 with raw and NB-VST correlation terms on the
@@ -163,16 +157,21 @@ stored as one replica does not establish a benefit from biological replication.
 ## Evaluate and reproduce
 
 Analysis code lives in **`analyses/`**. Training outputs stay in **`results/`**;
-derived tables and working figures go in **`analyses/artifacts/`**. See the
+derived tables and working figures go in **`analyses/artifacts/`** and **`ICML_draft/`**. See the
 [analysis index](analyses/README.md) for experiment-specific commands.
 
-For the matched four-organism loss ablation, explicitly include all completed
-training seeds:
+For the synthetic realistic-TASEP quality-score campaigns and ICML paper assets:
 
 ```bash
-RIBOUNMIX_PLOT_TEX=0 python analyses/analyze_benchmark_loss_ablation.py \
-  --experiment-root results/riboai_benchmarking_experiments/loss_ablation_v1 \
-  --training-seeds 42,43,44 --require-complete
+# Dry-run plan check for the coherent continuous-QC main campaign:
+python run_ribounmix_tasep_quality.py \
+  --design config/experiment_designs/icml_main_balanced_continuous_qc.yaml \
+  --output-root /tmp/icml_check --dry-run
+
+# Evaluate a completed campaign and regenerate manuscript tables/figures:
+python analyses/analyze_ribounmix_tasep_quality.py \
+  --run-root results/ribounmix_realistic_tasep_reformulations_123_nb_only_b32_seed42
+python analyses/make_icml_paper_assets.py
 ```
 
 Use identical held-out transcripts and a common checkpoint rule when comparing
@@ -185,8 +184,8 @@ with each model's predicted dispersion.
 
 ```text
 notebooks/                        Interactive model checks and prediction inspection
-Models/RiboUnmixModel/            Shared and dataset-conditioned branches
-Models/RiboUnmixLightningModule.py Losses, training steps, and prediction export
+Models/RiboUnmix/                 Canonical RiboUnmix decoder, shared & bias branches, NB amplitude solver
+Models/RiboUnmixLightningModule.py Losses, training steps, cross-replica validation, and prediction export
 Dataloaders/RiboUnmix*/           Data loading, masks, replicas, and grouped batches
 config/                          Runnable configurations and experiment designs
 analyses/                        Analysis and figure-generation source
@@ -198,14 +197,15 @@ Datasets/                        Preprocessing source and local data assets
 Run focused checks from the repository root:
 
 ```bash
+python -m unittest discover -s Tests -p 'test_ribounmix.py'
 python -m unittest discover -s Tests -p 'test_gamma_centering.py'
 python -m unittest discover -s Tests -p 'test_stable_training_numerics.py'
 ```
 
-The project is named **RiboUnmix**. Earlier `RiboAI`, `Queuing`, and `Queueing`
-imports remain as compatibility adapters. Historical experiment paths retain
-their original names to preserve provenance; see the
-[naming migration](Docs/renaming_to_ribounmix.md).
+The project is named **RiboUnmix** (`Models/RiboUnmix/` and
+`Models/RiboUnmixLightningModule.py` are the sole canonical model
+implementation). Historical experiment directories retain their original names
+to preserve provenance; see the [naming migration](Docs/renaming_to_ribounmix.md).
 
 ## Research status
 

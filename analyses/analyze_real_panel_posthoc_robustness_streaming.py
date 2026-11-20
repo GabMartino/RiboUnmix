@@ -684,7 +684,7 @@ def _make_frozen_model_and_encoder(
         open_file,
         resolve_gamma_reference_panel,
     )
-    from Models.RiboUnmixModel import RiboUnmixModel
+    from Models.RiboUnmix import RiboUnmix
     from Models.RiboUnmixLightningModule import RiboUnmixLightningModule
 
     datasets = list(map(str, get_datasets(cfg)))
@@ -698,7 +698,7 @@ def _make_frozen_model_and_encoder(
         experiment_datasets=datasets,
         dataset_encoding=dataset_encoding,
     )
-    torch_model = RiboUnmixModel(
+    torch_model = RiboUnmix(
         model_configs=cfg.model,
         eps=float(cfg.model.get("eps", 1.0e-8)),
         selected_dataset_names=gamma_panel["selected_names"],

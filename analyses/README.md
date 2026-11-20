@@ -58,7 +58,7 @@ The former numbered gamma scripts now have descriptive names:
 | `artifacts/synthetic/preprocessed_datasets/` | Post-preprocessing transcript counts and reliability weights. | `analyze_synthetic_preprocessed_datasets.py` |
 | `artifacts/synthetic/hierarchy/` | K-to-q hierarchy diagnostics and representative examples. | `plot_synthetic_hierarchy.py` |
 | `artifacts/synthetic/tasep_k_pooling_20261012/` | Arithmetic versus geometric recovery of K from all 51 TASEP/capture count tables; pseudocount controls, paired test intervals, offline report and figures. | `analyze_synthetic_tasep_k_pooling.py`, `report_synthetic_tasep_k_pooling.py`, `verify_synthetic_tasep_k_pooling.py` |
-| `artifacts/synthetic/ribounmix_v2_offline_diagnostics_20261012/` | Frozen depth-20/seed-42 v2 reference ablations, arithmetic/geometric readouts, conditional noiseless targets, relative technical contrasts and paired gene intervals; authenticated inputs in the adjacent `ribounmix_v2_offline_diagnostics_inputs_20261012/`. | `analyze_ribounmix_v2_offline_diagnostics.py`, `report_ribounmix_v2_offline_diagnostics.py` |
+| `artifacts/synthetic/ribounmix_offline_diagnostics_20261012/` | Frozen depth-20/seed-42 v2 reference ablations, arithmetic/geometric readouts, conditional noiseless targets, relative technical contrasts and paired gene intervals; authenticated inputs in the adjacent `ribounmix_offline_diagnostics_inputs_20261012/`. | `analyze_ribounmix_offline_diagnostics.py`, `report_ribounmix_offline_diagnostics.py` |
 | `artifacts/synthetic/pi_demo/` | Equal, correct, and reversed reference-weight demonstrations. | `analyze_synthetic_pi_demo.py`, `analyze_synthetic_pi_mu_reconstruction.py` |
 
 ### Real data

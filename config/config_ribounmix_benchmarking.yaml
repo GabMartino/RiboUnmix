@@ -83,16 +83,18 @@ model:
     fra: {dimension: 3, route: none, scale: 1.0}
 
   init_gamma: 1.0
-  # gamma = exp(centered_log_score), with no separate sparse support gate.
-  # Current mass-free model: the predicted profile depth is not forced to equal
-  # the observed profile depth exactly. The NB2/PCC objective learns it instead.
-  mass_conservation: false
+  # Canonical normalized decoder: P = N(L_bio * gamma), mu = S * P.
+  ribounmix:
+    amplitude_mode: predicted
+    correction_mode: learned
+    reference_gauge: power_mean
+    reference_power_tau: 2.0
+    shape_orthogonalization: true
   alpha_mode: learned
   fixed_alpha: 0.1
   gamma_centering:
-    # A run contains only one dataset, so cross-dataset centering is not
-    # identifiable and batch_grouped uses its documented singleton fallback.
-    mode: batch_grouped
+    # A run contains only one dataset, so fixed_reference uses its singleton fallback.
+    mode: fixed_reference
     dataset_constant_scale_gauge: geometric_mean_one
 
   biological_params:

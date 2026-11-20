@@ -2,7 +2,7 @@
 # same controlled counts, fixed alpha, architecture, split, and NB2 validation
 # selection score. These two regimes contrast exact bias cancellation with a
 # known residual reference distortion; the other regimes remain optional.
-study_id: synthetic_loss_ablation_v1
+study_id: synthetic_loss_ablation
 regimes:
   - complementary
   - partial_cancellation

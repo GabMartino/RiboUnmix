@@ -3,9 +3,9 @@
 and proposing exact mathematical and drop-in code solutions for real Ribo-seq datasets.
 
 Outputs:
-1. Docs/RiboUnmixv2_replica_depth_imbalance_analysis.html
-2. results/ribounmix_v2_realistic_tasep_reformulations_123_nb_only_b32_seed42/analysis/RiboUnmixv2_replica_depth_imbalance_analysis.html
-3. results/ribounmix_v2_realistic_tasep_reformulations_123_b32_seed42/analysis/RiboUnmixv2_replica_depth_imbalance_analysis.html
+1. Docs/RiboUnmix_replica_depth_imbalance_analysis.html
+2. results/ribounmix_realistic_tasep_reformulations_123_nb_only_b32_seed42/analysis/RiboUnmix_replica_depth_imbalance_analysis.html
+3. results/ribounmix_realistic_tasep_reformulations_123_b32_seed42/analysis/RiboUnmix_replica_depth_imbalance_analysis.html
 """
 from __future__ import annotations
 
@@ -13,14 +13,14 @@ from pathlib import Path
 import shutil
 
 ROOT = Path(__file__).resolve().parents[1]
-TARGET_DOCS = ROOT / "Docs/RiboUnmixv2_replica_depth_imbalance_analysis.html"
+TARGET_DOCS = ROOT / "Docs/RiboUnmix_replica_depth_imbalance_analysis.html"
 TARGET_NB_ANALYSIS = (
     ROOT
-    / "results/ribounmix_v2_realistic_tasep_reformulations_123_nb_only_b32_seed42/analysis/RiboUnmixv2_replica_depth_imbalance_analysis.html"
+    / "results/ribounmix_realistic_tasep_reformulations_123_nb_only_b32_seed42/analysis/RiboUnmix_replica_depth_imbalance_analysis.html"
 )
 TARGET_OLD_ANALYSIS = (
     ROOT
-    / "results/ribounmix_v2_realistic_tasep_reformulations_123_b32_seed42/analysis/RiboUnmixv2_replica_depth_imbalance_analysis.html"
+    / "results/ribounmix_realistic_tasep_reformulations_123_b32_seed42/analysis/RiboUnmix_replica_depth_imbalance_analysis.html"
 )
 
 
@@ -815,7 +815,7 @@ def build_html() -> str:
 
     <div class="callout amber">
       <strong>Where the Identical-Replica Assumption Lives in the Codebase:</strong>
-      In <code>Models/RiboUnmixv2Model/RiboUnmixv2Model.py</code> (lines 477&ndash;505), <code>Models/RiboUnmixv2Model/amplitude.py</code> (lines 38&ndash;118), and <code>Models/RiboUnmixv2LightningModule.py</code> (lines 14&ndash;20, 134&ndash;199), RiboUnmix v2 produces a <strong>2D log-mean tensor <code>log_mu</code> of shape <code>[B, T]</code></strong> (one shared mean $\mu_{{d,t,i}} = A_{{d,t}} P_{{d,t,i}}$ per transcript-dataset pair) and broadcasts it identically across all replicas $r \in \{{1, \dots, R\}}$ in <code>replica_nb_scores(counts, log_mu[:, None, :], ...)</code>!
+      In <code>Models/RiboUnmix/RiboUnmix.py</code>, <code>Models/RiboUnmix/amplitude.py</code>, and <code>Models/RiboUnmixLightningModule.py</code>, RiboUnmix produces a <strong>2D log-mean tensor <code>log_mu</code> of shape <code>[B, T]</code></strong> (one shared mean $\mu_{{d,t,i}} = A_{{d,t}} P_{{d,t,i}}$ per transcript-dataset pair) and broadcasts it identically across all replicas $r \in \{{1, \dots, R\}}$ in <code>replica_nb_scores(counts, log_mu[:, None, :], ...)</code>!
     </div>
 
     <div class="grid-2">
@@ -1002,8 +1002,8 @@ def build_html() -> str:
       </div>
     </div>
 
-    <h3>4.1 Minimal Drop-In Implementation in <code>amplitude.py</code> and <code>RiboUnmixv2LightningModule.py</code></h3>
-    <pre><code># 1. In Models/RiboUnmixv2Model/amplitude.py:
+    <h3>4.1 Minimal Drop-In Implementation in <code>amplitude.py</code> and <code>RiboUnmixLightningModule.py</code></h3>
+    <pre><code># 1. In Models/RiboUnmix/amplitude.py:
 # Add `per_replica: bool = True` to profile_nb_amplitude() so each replica r in [0..R-1]
 # gets its own exact NB2 MLE scalar amplitude log_A[b, r, 1] (solving along dim=2 instead of dim=(1,2)):
 
@@ -1020,12 +1020,12 @@ def score_per_replica(eta: torch.Tensor) -&gt; tuple[torch.Tensor, torch.Tensor]
         torch.where(valid, curvature, 0.0).sum(dim=2),  # [B, R]
     )
 
-# 2. In Models/RiboUnmixv2Model/RiboUnmixv2Model.py (for count-free `predicted` mode):
+# 2. In Models/RiboUnmix/RiboUnmix.py (for count-free `predicted` mode):
 # Register buffer `replica_log_exposure_offset` [num_datasets, R_max] = log(rho_{{d,r}}):
 # log_A_replica = log_A[:, :, None] + self.replica_log_exposure_offset[id_datasets, :R, None]
 # log_mu = log_A_replica + log_shape[:, None, :]  # [B, R, T]
 
-# 3. In Models/RiboUnmixv2LightningModule.py:
+# 3. In Models/RiboUnmixLightningModule.py:
 # Generalize cross_replica() to arbitrary R &gt;= 2 and adjust for replica depth ratio log(rho_{{d,other}}/rho_{{d,cal}}):
 # lm_other = log_A_cal + (log_rho[:, other] - log_rho[:, cal])[:, None] + extra["log_shape"]</code></pre>
   </section>

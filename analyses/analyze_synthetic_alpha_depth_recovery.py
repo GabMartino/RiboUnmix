@@ -326,7 +326,7 @@ def main():
     write_report(out, summary, matched, excluded, command, args.bootstrap_repeats)
     sources = [Path(__file__), ids_path, lengths_path, args.audit_dir / "provenance.json",
                ROOT / "Models/RiboUnmixLightningModule.py",
-               ROOT / "Models/RiboUnmixModel/submodels/DatasetLogSigmaHead.py",
+               ROOT / "Models/RiboUnmix/submodels/DatasetLogSigmaHead.py",
                ROOT / "analyses/audit_synthetic_read_depth.py",
                ROOT / "analyses/analyze_synthetic_recovery.py",
                ROOT / "Utils/publication_plot_style.py",

@@ -432,9 +432,9 @@ def main() -> int:
     # The training snapshot also listed unrelated historical tools, some no
     # longer present locally. Verify the actual code paths interpreted here.
     model_sources = [
-        "Models/RiboUnmixModel/RiboUnmixModel.py", "Models/RiboUnmixModel/DatasetBiasSubmodel.py",
-        "Models/RiboUnmixModel/SharedProfileModel.py", "Models/RiboUnmixLightningModule.py",
-        "Models/RiboUnmixModel/submodels/DatasetMultiplicativeAllocationBiasHead.py",
+        "Models/RiboUnmix/RiboUnmix.py", "Models/RiboUnmix/DatasetBiasSubmodel.py",
+        "Models/RiboUnmix/SharedProfileModel.py", "Models/RiboUnmixLightningModule.py",
+        "Models/RiboUnmix/submodels/DatasetMultiplicativeAllocationBiasHead.py",
         "Models/utils/stable_numerics.py", "Dataloaders/RiboUnmixMultiDataset/RiboUnmixMultiDataset.py",
         "Dataloaders/RiboUnmixMultiDataset/RiboUnmixMultiDatasetDataModule.py",
         "main_ribounmix_multidataset.py", "main_ribounmix_synthetic.py",

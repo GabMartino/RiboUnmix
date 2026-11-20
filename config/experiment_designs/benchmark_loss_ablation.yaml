@@ -1,4 +1,4 @@
-study_id: benchmark_loss_ablation_v1
+study_id: benchmark_loss_ablation
 description: >-
   Matched ablation of the two consensus-correlation terms in the four
   single-dataset organism benchmarks. The full arm is rerun as a contemporaneous

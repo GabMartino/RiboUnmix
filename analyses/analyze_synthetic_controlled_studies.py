@@ -360,8 +360,8 @@ def analyze(source_root: Path, loss_root: Path | None, output_dir: Path, *,
     loss_manifest = None
     if loss_root is not None:
         loss_manifest = _read_json(loss_root / "experiment_manifest.json")
-        if loss_manifest.get("study_id") != "synthetic_loss_ablation_v1":
-            raise ValueError("Loss root is not a synthetic_loss_ablation_v1 campaign")
+        if loss_manifest.get("study_id") != "synthetic_loss_ablation":
+            raise ValueError("Loss root is not a synthetic_loss_ablation campaign")
         if loss_manifest["split_sha256"] != _sha256(split_path):
             raise ValueError("Loss and source campaigns use different transcript splits")
         source_digests = [digest for path, digest in loss_manifest["input_sha256"].items()

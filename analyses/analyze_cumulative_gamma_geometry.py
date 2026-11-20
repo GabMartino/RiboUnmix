@@ -464,7 +464,7 @@ def main(argv=None):
                       neural_parameters_updated=False, observation_dummy_outputs_used=False,
                       metric="sqrt(mean_transcripts(mean_positions((log_gamma_d - log_gamma_e)^2)))")
     provenance["supporting_code_sha256"] = {str(path.relative_to(ROOT)): sha256(path) for path in (
-        ROOT / "Models/RiboUnmixModel/RiboUnmixModel.py", ROOT / "main_ribounmix_multidataset.py",
+        ROOT / "Models/RiboUnmix/RiboUnmix.py", ROOT / "main_ribounmix_multidataset.py",
         ROOT / "analyses/analyze_real_panel_posthoc_robustness_streaming.py",
         ROOT / "Dataloaders/RiboUnmixMultiDataset/RiboUnmixMultiDataset.py")}
     command = [sys.executable, str(Path(__file__).resolve()), "--experiment-root", str(root),
