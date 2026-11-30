@@ -1,0 +1,83 @@
+study_id: competitors_tier1_tier2_realistic_tasep_20261118
+seed: 42
+
+campaigns:
+  balanced:
+    capture_root: Datasets/Synthetic_realistic_tasep_capture_data
+    reference_v2_root: results/ribounmix_realistic_tasep_reformulations_123_nb_only_learned_alpha_b32_seed42
+    v2_design: config/experiment_designs/ribounmix_realistic_tasep_reformulations_123.yaml
+    depths: [20.0, 2.0, 0.25]
+  imbalanced:
+    capture_root: Datasets/Synthetic_realistic_tasep_capture_replica_imbalance_data
+    reference_v2_root: results/ribounmix_realistic_tasep_replica_imbalance_quality_b32_seed42
+    v2_design: config/experiment_designs/ribounmix_realistic_tasep_replica_imbalance_quality.yaml
+    depths: [20.0, 2.0, 0.25]
+  mixed_depth:
+    capture_root: Datasets/Synthetic_realistic_tasep_capture_data
+    reference_v2_root: results/ribounmix_realistic_tasep_mixed_depth_quality_b32_seed42
+    v2_design: config/experiment_designs/ribounmix_realistic_tasep_mixed_depth_quality.yaml
+    depths: [1.0, 2.0, 3.0]
+
+panels:
+  - proposal1_end_motifs
+  - proposal2_variable_fragments
+  - proposal3_length_gc_pair
+  - proposal4_protocol_families
+  - all_sixteen
+
+# High-signal 9-cell diagnostic slice (subset of the full 45-cell grid)
+core9_cells:
+  - {campaign: balanced, panel: proposal1_end_motifs, depth: 20.0}
+  - {campaign: balanced, panel: proposal1_end_motifs, depth: 0.25}
+  - {campaign: balanced, panel: proposal3_length_gc_pair, depth: 20.0}
+  - {campaign: balanced, panel: proposal4_protocol_families, depth: 20.0}
+  - {campaign: balanced, panel: proposal4_protocol_families, depth: 2.0}
+  - {campaign: balanced, panel: proposal4_protocol_families, depth: 0.25}
+  - {campaign: balanced, panel: all_sixteen, depth: 2.0}
+  - {campaign: mixed_depth, panel: proposal4_protocol_families, depth: 1.0}
+  - {campaign: mixed_depth, panel: all_sixteen, depth: 1.0}
+
+methods:
+  tier1_glm:
+    tier: 1
+    adam_steps: 200
+    lbfgs_steps: 0
+    ridge_lambda: 1.0e-4
+    lr: 0.08
+  choros_to_bigru:
+    tier: 1
+    batch_size: 32
+    max_epochs: 80
+    patience: 10
+    lr_bio: 5.0e-4
+    lr_rest: 1.0e-3
+    weight_decay: 1.0e-2
+  riboclette_cond:
+    tier: 2
+    batch_size: 32
+    max_epochs: 80
+    patience: 10
+    lr_trunk: 5.0e-4
+    lr_delta: 1.0e-3
+    weight_decay: 1.0e-2
+  riboformer_anchor:
+    tier: 2
+    batch_size: 32
+    max_epochs: 60
+    patience: 10
+    lr: 5.0e-4
+    weight_decay: 1.0e-2
+  riboformer_pool:
+    tier: 2
+    batch_size: 32
+    max_epochs: 60
+    patience: 10
+    lr: 5.0e-4
+    weight_decay: 1.0e-2
+  riboformer_seqonly:
+    tier: 2
+    batch_size: 32
+    max_epochs: 60
+    patience: 10
+    lr: 5.0e-4
+    weight_decay: 1.0e-2

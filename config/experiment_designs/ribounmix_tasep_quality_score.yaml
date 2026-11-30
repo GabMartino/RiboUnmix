@@ -1,0 +1,63 @@
+study_id: ribounmix_tasep_quality_score
+formulation: relative_only_v2_20261010
+count_storage: source_triplets  # validate/read generator Parquet directly; no duplicate count files
+training_seed: 42
+depths: [0.25, 2.0, 20.0]
+panels: [proposal1_end_motifs, proposal2_variable_fragments, proposal3_length_gc_pair, proposal4_protocol_families, all_sixteen]
+# Neural arms first in matched normalized/predicted pairs: the first four tasks
+# claimed (all-16, E=20) are the amplitude pilot.
+arms: [normalized_unity, predicted_unity, normalized_gamma_equal, predicted_gamma_equal,
+       predicted_gamma_score, pool_equal, pool_score]
+# Loss, normalization and evaluation on every CDS codon.
+support: full_cds
+max_epochs: 150
+early_stopping_patience: 10
+# Single-process loading. Measured 2026-10-11 on the all-16 E=20 fit: 2 spawned
+# workers gave the same GPU throughput (the GPU is the bottleneck), but each
+# worker holds a ~4 GB dataset copy and is re-spawned every epoch (~80 s/epoch).
+num_workers: 0
+# Number of distinct transcripts contributing to each optimizer update,
+# independent of D. Every transcript contributes all selected datasets and
+# both raw replicas. Forward/backward execution is split only to cap GPU memory.
+batch_size: 32
+grouped_optimizer_batch:
+  enabled: true
+  target_unique_transcripts_per_optimizer_step: 32
+  auto_accumulate_grad_batches: true
+  accumulation_statistic: median
+  max_accumulate_grad_batches: 32
+  target_scope: per_rank
+  log_batch_structure: true
+# Only the token cap binds: the bidirectional GRUs are latency-bound, so the cost
+# is the number of forward passes, not their width. Measured 2026-10-11/12 on the
+# laptop (all-16 E=20), 16/64/128k -> 32/512/128k: 8 -> 2.6 passes per logical
+# batch; unity 1.37 -> 1.85 and gamma 0.38 -> 0.79 logical batches/s. Keep 128k:
+# the gamma arms re-run the bias GRU for every reference dataset in training and
+# OOM at 512k on 8 GB; 128k is what already ran on the servers.
+execution_microbatching:
+  enabled: true
+  max_transcript_groups_per_forward: 32
+  # 32 transcripts x 16 datasets: never splits a logical batch by itself.
+  max_pair_rows_per_forward: 512
+  # pair rows multiplied by the longest padded CDS in the execution chunk.
+  max_padded_codon_tokens_per_forward: 128000
+  gradient_clip_val: 1.0
+score:
+  column: quality_rank_score
+  lower_is_better: true
+  power: 1
+  components: [depth, transcript_support, replicate_agreement]
+  support_reads_per_replica: 10
+  component_rank_universe: all_sixteen_within_each_depth
+  cohort: train_only
+  unavailable_components: [periodicity, cds_enrichment, rpf_length_center, rpf_length_spread, star_unique_mapping, star_total_mapping, rtrna_contamination]
+inputs:
+  capture_root: Datasets/Synthetic_realistic_tasep_capture_data
+  sequences: Datasets/data/sequence/MANE.selection.sequence_embeddings_with_css.parquet
+  gene_map: Datasets/data/sequence/MANE.selection.cds_codons.parquet
+  split: config/splits/synthetic_capture_seed42.json
+  training_config: config/config_ribounmix_tasep.yaml
+# Five neural arms x five panels x three depths = 75 fits. The other 30
+# tasks are arithmetic pooling baselines, computed without GPU training.
+# Separate depths are the primary design; mixed-depth fits need replica
+# exposure offsets and are intentionally not mislabeled as runnable here.

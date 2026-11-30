@@ -1,0 +1,88 @@
+# RiboUnmix v2 Realistic From-Scratch TASEP Capture Benchmark: Reformulations 1 + 2 + 3
+# Dataset: Datasets/Synthetic_realistic_tasep_capture_data
+# - Multi-scale biophysical K_t (tAI + continuous A/P cooperativity + 32-AA exit tunnel + downstream mRNA stem + epistatic GP)
+# - 3-regime physiological initiation I_t (dilute, moderate_traffic, high_queueing) + biological culture replicas q_t^(1), q_t^(2)
+# - 4 capture mechanisms x 4 protocol families (capture_A1, capture_A2, capture_B1, capture_B2) in (0, 1] without product normalization
+# - Reformulation 1: Pointwise linear/power conservation across fixed reference panel
+# - Reformulation 2: Exact scale-shape orthogonalization on the codon simplex (shape_orthogonalization=true)
+# - Reformulation 3: Generalized tau-power / soft upper-envelope conservation gauge (reference_power_tau=2.0, with tau=1.0 and tau=3.0 ablations)
+study_id: ribounmix_realistic_tasep_reformulations_123_nb_only_learned_alpha_b32_seed42
+formulation: relative_only_v2_20261010
+alpha_mode: learned
+fixed_alpha: 0.1
+init_log_sigma: -2.3025850929940455
+reference_gauge: power_mean
+reference_power_tau: 2.0
+shape_orthogonalization: true
+loss:
+  experiment_mode: standard_nb
+  replica_nb_weight: 1.0
+  consensus_raw_pcc_weight: 0.0
+  consensus_nb_vst_pcc_weight: 0.0
+  gamma_reg_weight: 0.0
+count_storage: source_triplets  # validate/read generator Parquet directly; no duplicate count files
+training_seed: 42
+depths: [0.25, 2.0, 20.0]
+panels:
+  - proposal1_end_motifs
+  - proposal2_variable_fragments
+  - proposal3_length_gc_pair
+  - proposal4_protocol_families
+  - all_sixteen
+arms:
+  - normalized_unity
+  - predicted_unity
+  - normalized_gamma_equal
+  - predicted_gamma_equal
+  - predicted_gamma_score
+  - predicted_gamma_score_tau1
+  - predicted_gamma_score_tau3
+  - pool_equal
+  - pool_score
+arm_overrides:
+  predicted_gamma_score_tau1:
+    reference_gauge: arithmetic
+    reference_power_tau: 1.0
+    shape_orthogonalization: true
+  predicted_gamma_score:
+    reference_gauge: power_mean
+    reference_power_tau: 2.0
+    shape_orthogonalization: true
+  predicted_gamma_score_tau3:
+    reference_gauge: power_mean
+    reference_power_tau: 3.0
+    shape_orthogonalization: true
+support: full_cds
+max_epochs: 150
+early_stopping_patience: 10
+num_workers: 0
+batch_size: 32
+grouped_optimizer_batch:
+  enabled: true
+  target_unique_transcripts_per_optimizer_step: 32
+  auto_accumulate_grad_batches: true
+  accumulation_statistic: median
+  max_accumulate_grad_batches: 32
+  target_scope: per_rank
+  log_batch_structure: true
+execution_microbatching:
+  enabled: true
+  max_transcript_groups_per_forward: 32
+  max_pair_rows_per_forward: 512
+  max_padded_codon_tokens_per_forward: 256000
+  gradient_clip_val: 1.0
+score:
+  column: quality_rank_score
+  lower_is_better: true
+  power: 1
+  components: [depth, transcript_support, replicate_agreement]
+  support_reads_per_replica: 10
+  component_rank_universe: all_sixteen_within_each_depth
+  cohort: train_only
+  unavailable_components: [periodicity, cds_enrichment, rpf_length_center, rpf_length_spread, star_unique_mapping, star_total_mapping, rtrna_contamination]
+inputs:
+  capture_root: Datasets/Synthetic_realistic_tasep_capture_data
+  sequences: Datasets/data/sequence/MANE.selection.sequence_embeddings_with_css.parquet
+  gene_map: Datasets/data/sequence/MANE.selection.cds_codons.parquet
+  split: config/splits/synthetic_capture_seed42.json
+  training_config: config/config_ribounmix_tasep.yaml

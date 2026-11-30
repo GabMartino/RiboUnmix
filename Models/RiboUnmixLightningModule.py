@@ -400,12 +400,13 @@ class RiboUnmixLightningModule(pl.LightningModule):
         elif self.model.amplitude_mode == "profiled_nb_per_replica":
             domain = extra["profile_mask"]
             n_rep = batch["replica_profiles"].shape[1]
+            ones_rm = torch.ones_like(batch["replica_mask"][:, :1])
             log_A_list = [
                 profile_nb_amplitude(
                     extra["log_shape"],
-                    batch["replica_profiles"][:, r : r + 1],
+                    torch.where(batch["replica_mask"][:, r : r + 1, None], batch["replica_profiles"][:, r : r + 1], 0.0),
                     domain,
-                    batch["replica_mask"][:, r : r + 1],
+                    ones_rm,
                     log_alpha,
                     min_amplitude=self.model.min_amplitude,
                 )["log_amplitude"]
@@ -733,7 +734,7 @@ class RiboUnmixLightningModule(pl.LightningModule):
             diagnostics = extra["amplitude_diagnostics"]
             row["amplitude_score"] = float(diagnostics["score"][i]) if diagnostics else None
             row["amplitude_at_lower_bound"] = bool(diagnostics["at_lower_bound"][i]) if diagnostics else None
-            for key in ("L_bio", "log_shape", "gamma", "log_gamma_relative"):
+            for key in ("L_bio", "log_shape", "gamma", "log_gamma", "log_gamma_relative"):
                 row[key] = extra[key][i, :n].cpu().tolist()
             row["mu"] = mu[i, :n].cpu().tolist()
             row["alpha"] = la[i, :n].exp().cpu().tolist()

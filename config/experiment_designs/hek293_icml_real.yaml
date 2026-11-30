@@ -1,0 +1,141 @@
+study_id: hek293_icml_real_v1
+description: >
+  Unified ICML HEK293 Real-Data Experimental Campaign (114 audited datasets)
+  covering Experiments R1a (4 Lab/GSE/PubMed/Reanalysis-disjoint balanced panels),
+  R1b (2 Lab/GSE/Reanalysis-disjoint protocol-clash & mixed-depth panels),
+  R2 (blind validation distortion-variance & gamma-geometry protocol/QC audit),
+  R3 (sparse-to-deep binomial thinning recovery on held-out test genes), and
+  R4 (evolutionarily conserved human stalling sites & canonical motif recovery).
+
+seed: 42
+formulation: relative_only_v2_20261010
+
+paths:
+  base_config: config/config_ribounmix_multidataset.yaml
+  dataset_yaml: config/dataset_config/weighted_hek_riboseq_codon_replicas.yaml
+  audited_manifest_tsv: analyses/artifacts/real_data/hek293_metadata/hek293_114_audited_manifest.tsv
+  sequences_parquet: Datasets/data/sequence/MANE.selection.sequence_embeddings_with_css.parquet
+  conserved_stalling_tsv: Datasets/conserved_stalling_sites/conserved_stall_sites.human.tsv
+  encodings_dir: Datasets/encodings
+
+split:
+  max_cds_codons: 4000
+  validation_fraction: 0.10
+  test_fraction: 0.10
+  reliability_bins: 10
+  minimum_panel_support: 2
+
+neural:
+  batch_size: 32
+  max_epochs: 150
+  early_stopping_patience: 10
+  num_workers: 0
+  predict_num_workers: 0
+  precision: bf16-mixed
+  amplitude_mode: observed_mean_normalized
+  cross_replica_scale_mode: target_replica
+  reference_gauge: power_mean
+  reference_power_tau: 2.0
+  shape_orthogonalization: true
+  alpha_mode: learned
+  fixed_alpha: 0.10
+  init_log_sigma: 0.2
+  loss:
+    experiment_mode: standard_nb
+    replica_nb_weight: 1.0
+    consensus_raw_pcc_weight: 0.0
+    consensus_nb_vst_pcc_weight: 0.0
+    gamma_reg_weight: 1.0e-4
+    nb_mean_gradient_beta: 0.0
+    sample_reduction: transcript_balanced
+  execution_microbatching:
+    enabled: true
+    distributed_mode: single_process
+    gradient_clip_val: 1.0
+    gradient_clip_algorithm: norm
+    max_pair_rows_per_forward: 256
+    max_padded_codon_tokens_per_forward: 160000
+    max_transcript_groups_per_forward: 8
+  grouped_optimizer_batch:
+    enabled: true
+    target_unique_transcripts_per_optimizer_step: 32
+    auto_accumulate_grad_batches: true
+    accumulation_statistic: median
+    max_accumulate_grad_batches: 32
+    target_scope: per_rank
+    log_batch_structure: true
+
+competitors:
+  ridge_lambda: 1.0e-4
+  choros_adam_steps: 180
+  codon_combat_adam_steps: 200
+  lr: 0.08
+
+postprocessing:
+  tau: 2.0
+  alpha: 0.10
+  lam: 2.0
+  n_steps: 4
+
+arms:
+  ru_equal:
+    kind: neural
+    correction_mode: learned
+    weighting_policy: equal
+  ru_qc:
+    kind: neural
+    correction_mode: learned
+    weighting_policy: train_qc
+  unity:
+    kind: neural
+    correction_mode: unity
+    weighting_policy: equal
+  tier1_competitors:
+    kind: competitors
+
+# Experiment R1b deterministic cluster-atomic protocol clash specification:
+# Every dataset in a cluster moves atomically, guaranteeing ZERO Lab, GSE, PubMed,
+# or GEO-reanalysis overlap between `clash_polyA_mnase_skewed` and `clash_ligase_truseq_clean`.
+protocol_clash_clusters:
+  clash_polyA_mnase_skewed:
+    # SMARTer smRNA-Seq + UCC lab, D-Plex/CATS poly(A)+TS, custom poly(A)+TS/Ezra/Circ, MNase & RNase A+T
+    - cluster_andreev_2015_rep1     # oconnell_2025_* (5 SMARTer) + andreev_2015_rep1/2 (7 total)
+    - cluster_liu_2025              # liu_2025, rao_2020, rao_2025 (3 D-Plex, Cenik lab)
+    - cluster_pkm_2022              # pkm_2022 (D-Plex)
+    - cluster_zou_2022              # zou_2022 (CATS / D-Plex low-input Ribo-lite)
+    - cluster_li_2022_1kcells       # li_2022_1kcells, 50kcells (polyA+SMART-RT), high, std (4 total)
+    - cluster_han_2021              # han_2021, mao_2019*, mao_2023*, mazor_2018*, tang_2017, wan_2016 (polyA/Ezra, Qian/Mao lab)
+    - cluster_jia_2025              # jia_2025 (polyA + Ezra)
+    - cluster_song_2019             # song_2019 + song_2019_MNase (MNase nuclease branch)
+    - cluster_vaninsberghe_2021     # vaninsberghe_2021 (single-cell MNase)
+    - cluster_spijker_2022_rnase    # spijker_2022_rnase + spijker_2022_rnase_at (RNase A+T branch)
+  clash_ligase_truseq_clean:
+    # NEXTflex 4N adapter, Illumina TruSeq / ARTseq Ribo Profile, QIAseq UMI, NEBNext Small RNA, clean RNase I linker-ligation
+    - cluster_gillen_2021           # gillen_2021 + wilczynska_2019 (NEXTflex 4N, kept strictly together!)
+    - cluster_patel_2020            # patel_2020 (TruSeq Ribo Profile, rank 1)
+    - cluster_sako_2020             # sako_2020 (TruSeq Ribo Profile)
+    - cluster_eliseeva_2024         # lyabin_2020 (TruSeq Ribo Profile), eliseeva_2024 (UMI), m6atrans_2025 (5N UMI)
+    - cluster_liu_2019              # wu_2020_hek + liu_2019 (TruSeq Ribo Profile)
+    - cluster_martinez_2019         # martinez_2019 (TruSeq Ribo Profile)
+    - cluster_oh_2016               # oh_2016 (ARTseq / TruSeq Ribo Profile)
+    - cluster_barrington_2023       # barrington_2023 (QIAseq miRNA 3' UMI)
+    - cluster_cui_2024              # cui_2024 (NEBNext Small RNA)
+    - cluster_klauer_2025           # klauer_2025 (NEBNext Small RNA)
+    - cluster_soto_2021             # soto_2021 (4N + 10N UMI linker)
+    - cluster_sharma_2020_dmso      # sharma_2020_dmso (6N UMI linker, Green lab)
+    - cluster_calviello_2016        # calviello_2016 (standard RNase I adapter ligation)
+    - cluster_woo_2018              # woo_2018 (standard RNase I linker ligation, 4 replicates)
+    - cluster_zhang_2018_hek        # zhang_2018_hek (standard RNase I, rank 9)
+    - cluster_weber_2020            # weber_2020, 2020_ctr, 2022, 2024 (4 RNase I studies, Weber lab)
+    - cluster_rozman_2025           # rozman_2025 + rozman_2025_spike (deep RNase I linker ligation)
+
+r3_thinning:
+  fractions: [0.02, 0.05, 0.10, 0.25, 1.00]
+  clean_reference_datasets:
+    - patel_2020
+    - gillen_2021
+    - zhang_2018_hek
+    - weber_2024
+    - lyabin_2020
+    - woo_2018
+  thinning_seed: 20261123

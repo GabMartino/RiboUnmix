@@ -1,0 +1,135 @@
+# ICML Missing Cross-Axis Interaction Ablations: Balanced All-16
+# Tests previously uncombined parameter pairs around canonical RiboUnmix (tau=2, alpha=0.10, beta=0):
+#   - tau=3 + learned_alpha (beta=0)
+#   - tau=3 + beta-DNSO (beta in {0.4, 0.8}, fixed alpha=0.10)
+#   - tau=3 + learned_alpha + beta-DNSO (beta in {0.4, 0.8})
+#   - learned_alpha + composite_pcc (diagnostic check)
+study_id: icml_ablations_cross_interactions_balanced
+formulation: relative_only_v2_20261010
+allow_neural_subset: true
+alpha_mode: fixed
+fixed_alpha: 0.1
+init_log_sigma: -2.3025850929940455
+reference_gauge: power_mean
+reference_power_tau: 2.0
+shape_orthogonalization: true
+cross_replica_scale_mode: raw_transfer
+replica_exposure_offset: none
+loss:
+  experiment_mode: fixed_alpha
+  replica_nb_weight: 1.0
+  consensus_raw_pcc_weight: 0.0
+  consensus_nb_vst_pcc_weight: 0.0
+  gamma_reg_weight: 0.0
+  nb_mean_gradient_beta: 0.0
+  decouple_nb_alpha_gradient: false
+  normalize_nb_mean_gradient_weight: false
+  shape_only_nb_mean_gradient: false
+count_storage: source_triplets
+training_seed: 42
+depths: [20.0, 2.0, 0.25]
+panels:
+  - all_sixteen
+arms:
+  - pool_equal
+  - pool_score
+  - predicted_gamma_equal_tau3_learned_alpha
+  - predicted_gamma_equal_tau3_beta0p4
+  - predicted_gamma_equal_tau3_beta0p8
+  - predicted_gamma_equal_tau3_learned_alpha_beta0p4
+  - predicted_gamma_equal_tau3_learned_alpha_beta0p8
+  - predicted_gamma_equal_learned_alpha_composite_pcc
+  - predicted_gamma_score_tau3_learned_alpha
+  - predicted_gamma_score_tau3_beta0p4
+  - predicted_gamma_score_tau3_beta0p8
+  - predicted_gamma_score_tau3_learned_alpha_beta0p4
+  - predicted_gamma_score_tau3_learned_alpha_beta0p8
+  - predicted_gamma_score_learned_alpha_composite_pcc
+
+arm_overrides:
+  predicted_gamma_equal_tau3_learned_alpha:
+    reference_gauge: power_mean
+    reference_power_tau: 3.0
+    alpha_mode: learned
+    loss: {experiment_mode: standard_nb, nb_mean_gradient_beta: 0.0}
+  predicted_gamma_equal_tau3_beta0p4:
+    reference_gauge: power_mean
+    reference_power_tau: 3.0
+    loss: {experiment_mode: domain_normalized_shape_only_nb, decouple_nb_alpha_gradient: true, normalize_nb_mean_gradient_weight: true, shape_only_nb_mean_gradient: true, nb_mean_gradient_beta: 0.4}
+  predicted_gamma_equal_tau3_beta0p8:
+    reference_gauge: power_mean
+    reference_power_tau: 3.0
+    loss: {experiment_mode: domain_normalized_shape_only_nb, decouple_nb_alpha_gradient: true, normalize_nb_mean_gradient_weight: true, shape_only_nb_mean_gradient: true, nb_mean_gradient_beta: 0.8}
+  predicted_gamma_equal_tau3_learned_alpha_beta0p4:
+    reference_gauge: power_mean
+    reference_power_tau: 3.0
+    alpha_mode: learned
+    loss: {experiment_mode: domain_normalized_shape_only_nb, decouple_nb_alpha_gradient: true, normalize_nb_mean_gradient_weight: true, shape_only_nb_mean_gradient: true, nb_mean_gradient_beta: 0.4}
+  predicted_gamma_equal_tau3_learned_alpha_beta0p8:
+    reference_gauge: power_mean
+    reference_power_tau: 3.0
+    alpha_mode: learned
+    loss: {experiment_mode: domain_normalized_shape_only_nb, decouple_nb_alpha_gradient: true, normalize_nb_mean_gradient_weight: true, shape_only_nb_mean_gradient: true, nb_mean_gradient_beta: 0.8}
+  predicted_gamma_equal_learned_alpha_composite_pcc:
+    alpha_mode: learned
+    loss: {experiment_mode: standard_nb, consensus_raw_pcc_weight: 0.5, consensus_nb_vst_pcc_weight: 0.5}
+  predicted_gamma_score_tau3_learned_alpha:
+    reference_gauge: power_mean
+    reference_power_tau: 3.0
+    alpha_mode: learned
+    loss: {experiment_mode: standard_nb, nb_mean_gradient_beta: 0.0}
+  predicted_gamma_score_tau3_beta0p4:
+    reference_gauge: power_mean
+    reference_power_tau: 3.0
+    loss: {experiment_mode: domain_normalized_shape_only_nb, decouple_nb_alpha_gradient: true, normalize_nb_mean_gradient_weight: true, shape_only_nb_mean_gradient: true, nb_mean_gradient_beta: 0.4}
+  predicted_gamma_score_tau3_beta0p8:
+    reference_gauge: power_mean
+    reference_power_tau: 3.0
+    loss: {experiment_mode: domain_normalized_shape_only_nb, decouple_nb_alpha_gradient: true, normalize_nb_mean_gradient_weight: true, shape_only_nb_mean_gradient: true, nb_mean_gradient_beta: 0.8}
+  predicted_gamma_score_tau3_learned_alpha_beta0p4:
+    reference_gauge: power_mean
+    reference_power_tau: 3.0
+    alpha_mode: learned
+    loss: {experiment_mode: domain_normalized_shape_only_nb, decouple_nb_alpha_gradient: true, normalize_nb_mean_gradient_weight: true, shape_only_nb_mean_gradient: true, nb_mean_gradient_beta: 0.4}
+  predicted_gamma_score_tau3_learned_alpha_beta0p8:
+    reference_gauge: power_mean
+    reference_power_tau: 3.0
+    alpha_mode: learned
+    loss: {experiment_mode: domain_normalized_shape_only_nb, decouple_nb_alpha_gradient: true, normalize_nb_mean_gradient_weight: true, shape_only_nb_mean_gradient: true, nb_mean_gradient_beta: 0.8}
+  predicted_gamma_score_learned_alpha_composite_pcc:
+    alpha_mode: learned
+    loss: {experiment_mode: standard_nb, consensus_raw_pcc_weight: 0.5, consensus_nb_vst_pcc_weight: 0.5}
+
+support: full_cds
+max_epochs: 150
+early_stopping_patience: 10
+num_workers: 0
+batch_size: 32
+grouped_optimizer_batch:
+  enabled: true
+  target_unique_transcripts_per_optimizer_step: 32
+  auto_accumulate_grad_batches: true
+  accumulation_statistic: median
+  max_accumulate_grad_batches: 32
+  target_scope: per_rank
+  log_batch_structure: true
+execution_microbatching:
+  enabled: true
+  max_transcript_groups_per_forward: 32
+  max_pair_rows_per_forward: 512
+  max_padded_codon_tokens_per_forward: 256000
+  gradient_clip_val: 1.0
+score:
+  column: quality_score_01
+  lower_is_better: false
+  power: 1
+  components: [depth, transcript_support, replicate_agreement]
+  support_reads_per_replica: 10
+  support_mode: both_replicas
+  cohort: train_only
+inputs:
+  capture_root: Datasets/Synthetic_realistic_tasep_capture_data
+  sequences: Datasets/data/sequence/MANE.selection.sequence_embeddings_with_css.parquet
+  gene_map: Datasets/data/sequence/MANE.selection.cds_codons.parquet
+  split: config/splits/synthetic_capture_seed42.json
+  training_config: config/config_ribounmix_tasep.yaml

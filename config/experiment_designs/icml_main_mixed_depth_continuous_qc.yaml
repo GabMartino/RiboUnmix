@@ -1,0 +1,137 @@
+# ICML Coherent Main Benchmark — Mixed-Depth Panels with Continuous QC-Score Weights (quality_score_01)
+# Identical model & pure-NB2 loss contract across all three ICML synthetic designs:
+#   - amplitude_mode: predicted (S_{t,d} = exp(s_omega(X_t, d)), shared across replicates)
+#   - alpha_mode: fixed, fixed_alpha: 0.1
+#   - reference_gauge: power_mean, reference_power_tau: 2.0, shape_orthogonalization: true
+#   - pure NB2 loss (consensus_raw_pcc_weight: 0.0, consensus_nb_vst_pcc_weight: 0.0, gamma_reg_weight: 0.0)
+#   - continuous training-only QC weights across mixed exposures: pi_d = s_d / sum_e s_e (quality_score_01, lower_is_better: false)
+study_id: icml_main_mixed_depth_continuous_qc
+formulation: relative_only_v2_20261010
+allow_neural_subset: true
+alpha_mode: fixed
+fixed_alpha: 0.1
+init_log_sigma: -2.3025850929940455
+reference_gauge: power_mean
+reference_power_tau: 2.0
+shape_orthogonalization: true
+cross_replica_scale_mode: raw_transfer
+replica_exposure_offset: none
+loss:
+  experiment_mode: fixed_alpha
+  replica_nb_weight: 1.0
+  consensus_raw_pcc_weight: 0.0
+  consensus_nb_vst_pcc_weight: 0.0
+  gamma_reg_weight: 0.0
+  nb_mean_gradient_beta: 0.0
+  decouple_nb_alpha_gradient: false
+  normalize_nb_mean_gradient_weight: false
+  shape_only_nb_mean_gradient: false
+count_storage: source_triplets
+training_seed: 42
+depths: [1.0, 2.0, 3.0]
+mixed_depth_schedules:
+  "1.0":
+    name: balanced_mix
+    description: "1 deep (E=20), 2 medium (E=2.0), 1 shallow (E=0.25) per 4-library family"
+    library_exposures:
+      artificial_tasep_proposal1_end_motifs_capture_A1: 20.0
+      artificial_tasep_proposal1_end_motifs_capture_A2: 2.0
+      artificial_tasep_proposal1_end_motifs_capture_B1: 0.25
+      artificial_tasep_proposal1_end_motifs_capture_B2: 2.0
+      artificial_tasep_proposal2_variable_fragments_capture_A1: 2.0
+      artificial_tasep_proposal2_variable_fragments_capture_A2: 20.0
+      artificial_tasep_proposal2_variable_fragments_capture_B1: 2.0
+      artificial_tasep_proposal2_variable_fragments_capture_B2: 0.25
+      artificial_tasep_proposal3_length_gc_pair_capture_A1: 0.25
+      artificial_tasep_proposal3_length_gc_pair_capture_A2: 2.0
+      artificial_tasep_proposal3_length_gc_pair_capture_B1: 20.0
+      artificial_tasep_proposal3_length_gc_pair_capture_B2: 2.0
+      artificial_tasep_proposal4_protocol_families_capture_A1: 2.0
+      artificial_tasep_proposal4_protocol_families_capture_A2: 0.25
+      artificial_tasep_proposal4_protocol_families_capture_B1: 2.0
+      artificial_tasep_proposal4_protocol_families_capture_B2: 20.0
+  "2.0":
+    name: sparse_heavy_mix
+    description: "1 deep (E=20), 1 medium (E=2.0), 2 shallow (E=0.25) per 4-library family"
+    library_exposures:
+      artificial_tasep_proposal1_end_motifs_capture_A1: 20.0
+      artificial_tasep_proposal1_end_motifs_capture_A2: 2.0
+      artificial_tasep_proposal1_end_motifs_capture_B1: 0.25
+      artificial_tasep_proposal1_end_motifs_capture_B2: 0.25
+      artificial_tasep_proposal2_variable_fragments_capture_A1: 0.25
+      artificial_tasep_proposal2_variable_fragments_capture_A2: 20.0
+      artificial_tasep_proposal2_variable_fragments_capture_B1: 2.0
+      artificial_tasep_proposal2_variable_fragments_capture_B2: 0.25
+      artificial_tasep_proposal3_length_gc_pair_capture_A1: 0.25
+      artificial_tasep_proposal3_length_gc_pair_capture_A2: 0.25
+      artificial_tasep_proposal3_length_gc_pair_capture_B1: 20.0
+      artificial_tasep_proposal3_length_gc_pair_capture_B2: 2.0
+      artificial_tasep_proposal4_protocol_families_capture_A1: 2.0
+      artificial_tasep_proposal4_protocol_families_capture_A2: 0.25
+      artificial_tasep_proposal4_protocol_families_capture_B1: 0.25
+      artificial_tasep_proposal4_protocol_families_capture_B2: 20.0
+  "3.0":
+    name: deep_heavy_mix
+    description: "2 deep (E=20), 1 medium (E=2.0), 1 shallow (E=0.25) per 4-library family"
+    library_exposures:
+      artificial_tasep_proposal1_end_motifs_capture_A1: 20.0
+      artificial_tasep_proposal1_end_motifs_capture_A2: 2.0
+      artificial_tasep_proposal1_end_motifs_capture_B1: 0.25
+      artificial_tasep_proposal1_end_motifs_capture_B2: 20.0
+      artificial_tasep_proposal2_variable_fragments_capture_A1: 20.0
+      artificial_tasep_proposal2_variable_fragments_capture_A2: 20.0
+      artificial_tasep_proposal2_variable_fragments_capture_B1: 2.0
+      artificial_tasep_proposal2_variable_fragments_capture_B2: 0.25
+      artificial_tasep_proposal3_length_gc_pair_capture_A1: 2.0
+      artificial_tasep_proposal3_length_gc_pair_capture_A2: 0.25
+      artificial_tasep_proposal3_length_gc_pair_capture_B1: 20.0
+      artificial_tasep_proposal3_length_gc_pair_capture_B2: 20.0
+      artificial_tasep_proposal4_protocol_families_capture_A1: 20.0
+      artificial_tasep_proposal4_protocol_families_capture_A2: 2.0
+      artificial_tasep_proposal4_protocol_families_capture_B1: 0.25
+      artificial_tasep_proposal4_protocol_families_capture_B2: 20.0
+panels:
+  - proposal1_end_motifs
+  - proposal2_variable_fragments
+  - proposal3_length_gc_pair
+  - proposal4_protocol_families
+  - all_sixteen
+arms:
+  - predicted_unity
+  - predicted_gamma_equal
+  - predicted_gamma_score
+  - pool_equal
+  - pool_score
+support: full_cds
+max_epochs: 150
+early_stopping_patience: 10
+num_workers: 0
+batch_size: 32
+grouped_optimizer_batch:
+  enabled: true
+  target_unique_transcripts_per_optimizer_step: 32
+  auto_accumulate_grad_batches: true
+  accumulation_statistic: median
+  max_accumulate_grad_batches: 32
+  target_scope: per_rank
+  log_batch_structure: true
+execution_microbatching:
+  enabled: true
+  max_transcript_groups_per_forward: 32
+  max_pair_rows_per_forward: 512
+  max_padded_codon_tokens_per_forward: 256000
+  gradient_clip_val: 1.0
+score:
+  column: quality_score_01
+  lower_is_better: false
+  power: 1
+  components: [depth, transcript_support, replicate_agreement]
+  support_reads_per_replica: 10
+  support_mode: both_replicas
+  cohort: train_only
+inputs:
+  capture_root: Datasets/Synthetic_realistic_tasep_capture_data
+  sequences: Datasets/data/sequence/MANE.selection.sequence_embeddings_with_css.parquet
+  gene_map: Datasets/data/sequence/MANE.selection.cds_codons.parquet
+  split: config/splits/synthetic_capture_seed42.json
+  training_config: config/config_ribounmix_tasep.yaml
