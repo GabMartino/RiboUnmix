@@ -1,0 +1,411 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="A detailed, evidence-linked analysis of arithmetic post-processing of RiboUnmix v2: exact conditions, recovery results, scale sensitivity, and a reproducibility plan.">
+<title>RiboUnmix v2: arithmetic readout, K recovery, and reproducibility</title>
+<style>@@BASE_STYLE@@
+.tag{display:inline-block;font-size:12px;font-weight:750;text-transform:uppercase;letter-spacing:.045em;padding:3px 8px;border-radius:5px;background:#e6eef5;color:#244a69}
+.empirical{background:#e7f3ed;color:#256148}.conditional{background:#fff0d9;color:#82500b}
+.warning{border-left:4px solid #b76514;background:#fff6e9;padding:17px 20px;border-radius:0 10px 10px 0}
+.summary-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:25px 0}
+.summary-grid>div{border:1px solid #dce7ea;border-radius:9px;padding:16px;background:#f4f8fa}
+.summary-grid strong{display:block;font-size:15px;margin-bottom:7px}.summary-grid p{font-size:14px;line-height:1.5;margin:0}
+.small,.source-note{font-size:13px;color:#526476}.source-note{margin-top:8px}
+caption{text-align:left;font-weight:650;margin-bottom:10px;color:#344d61}
+table.numeric td:not(:first-child){font-variant-numeric:tabular-nums}
+table.numeric th,table.numeric td{padding:10px;font-size:13px}
+.equation-label{display:block;color:#526476;font-size:12px;text-transform:uppercase;letter-spacing:.04em;margin-bottom:6px}
+details{border:1px solid #dce2e6;border-radius:9px;margin:22px 0;padding:13px 17px}
+summary{cursor:pointer;font-weight:700;color:#26465d}details[open] summary{margin-bottom:14px}
+blockquote{margin:22px 0;border-left:4px solid #087f78;padding:8px 20px;background:#f1f8f5}
+li{overflow-wrap:anywhere}pre{white-space:pre;line-height:1.55}nav ol{list-style:none;margin:0;padding:0}
+@media(max-width:700px){.summary-grid{grid-template-columns:1fr}}
+@media print{details>*{display:block}nav,.screen-only{display:none}.summary-grid{grid-template-columns:repeat(3,minmax(0,1fr))}table{break-inside:auto}tr{break-inside:avoid}}
+</style>
+</head>
+<body>
+<header class="hero" id="top">
+<div class="eyebrow">RiboUnmix v2 · Mathematical explanation and evidence review</div>
+<h1>Keep the model. Change the readout.</h1>
+<p>Arithmetic post-processing for K recovery: what is exact, what the experiment shows, and what remains to be validated.</p>
+<p>13 October 2026 · All 16 datasets · Depth 20 · Seed 42 · 1,920 test genes</p>
+<p>Standalone HTML with offline equations. No model, training configuration, or historical prediction is changed by this report.</p>
+</header>
+<div class="layout">
+<nav aria-label="Document sections">
+<div class="nav-title">Detailed breakdown</div>
+<ol>
+<li><a href="#answer">1. The answer and its limits</a></li>
+<li><a href="#notation">2. Indices, inputs, and normalization</a></li>
+<li><a href="#model">3. What geometric centering does</a></li>
+<li><a href="#readout">4. The proposed arithmetic output</a></li>
+<li><a href="#conditions">5. Exact and approximate recovery</a></li>
+<li><a href="#examples">6. Examples and counterexamples</a></li>
+<li><a href="#unity">7. Why gamma = 1 can do better</a></li>
+<li><a href="#results">8. What the saved results show</a></li>
+<li><a href="#sensitivity">9. Scale, weights, and duplication</a></li>
+<li><a href="#validation">10. A reproducibility and validation plan</a></li>
+<li><a href="#implementation">11. Inference contract and checks</a></li>
+<li><a href="#decision">12. Decision and scientific claims</a></li>
+<li><a href="#sources">13. Evidence and document provenance</a></li>
+</ol>
+</nav>
+<main>
+<section id="answer">
+<h2>1. The answer and its limits</h2>
+<p class="callout"><strong>Yes: keep RiboUnmix v2, its learned count amplitudes, and its geometric gamma-centering constraint. Add a separate arithmetic consensus of its predicted count profiles.</strong> This is supported as a post-processing candidate by the saved all-16 experiment. It is not a general guarantee of recovering an unbiased kinetic profile.</p>
+<div class="summary-grid">
+<div><strong>Unchanged</strong><p>The CDS encoder, dataset-conditioned branches, count objective, checkpoints, amplitudes, gamma constraints, and predicted count means.</p></div>
+<div><strong>Additional output</strong><p>A normalized arithmetic average of the fitted count means. It uses only predictions and frozen weights, not counts measured on the test transcript.</p></div>
+<div><strong>Remaining condition</strong><p>The arithmetic combination must retain less harmful positional distortion than the geometric reference, with sufficiently favorable fitting and scale behavior.</p></div>
+</div>
+<p>The objective here is deliberately pragmatic: improve agreement with the synthetic biological target K while accepting that a dataset-shared technical distortion may remain. No additional shared-technical branch is proposed. No fragment information, protocol labels, external annotations, or engineered technical-feature channels are introduced.</p>
+<p>The central distinction is between <em>how the factorization names its shared component</em> and <em>which function of all its predictions is a useful biological estimate</em>. Geometric centering defines the former. It does not require every downstream estimate to be geometric.</p>
+<p class="warning"><strong>Current evidence has a boundary:</strong> arithmetic post-processing beats the matched gamma = 1 model in the all-16 setting, but not generally in the smaller panels already examined. It is also sensitive to dataset-specific count scale. Those are scientific limitations, not details to hide after reporting the improvement.</p>
+</section>
+
+<section id="notation">
+<h2>2. Indices, inputs, and normalization</h2>
+<div class="table-scroll"><table>
+<caption>Every average in the derivation has an explicit domain.</caption>
+<thead><tr><th>Symbol</th><th>Meaning</th><th>Shape or units</th></tr></thead>
+<tbody>
+<tr><td>$t$</td><td>Transcript index; $X_t$ is its complete coding sequence.</td><td>One sequence of $n_t$ codons.</td></tr>
+<tr><td>$d=1,\ldots,D$</td><td>Dataset ID, used as a categorical label. The primary panel has $D=16$.</td><td>Not a protocol-feature vector.</td></tr>
+<tr><td>$r=1,2$</td><td>Biological replica. The same two saved TASEP trajectories underlie the different capture settings.</td><td>Two observed profiles per transcript–dataset pair.</td></tr>
+<tr><td>$i\in I_t$</td><td>Codon position in the common evaluation interior.</td><td><code>profile[5:n-6]</code>, Python stop-exclusive slicing.</td></tr>
+<tr><td>$K_t$, $L_t$, $\gamma_{td}$</td><td>Biological target, model shared shape, and relative multiplicative correction.</td><td>Positive, dimensionless vectors on $I_t$.</td></tr>
+<tr><td>$A_{td}$, $\widehat\mu_{tdri}$</td><td>Predicted scalar amplitude and predicted count mean.</td><td>Expected counts per codon.</td></tr>
+<tr><td>$\pi_d$, $v_d$, $w_d$</td><td>Gamma-centering reference, post-processing weights, and observation-loss weights.</td><td>Three different roles; they need not coincide.</td></tr>
+</tbody></table></div>
+<p>Define the positional average and shape normalization by</p>
+<div class="equation"><span class="equation-label">Position mean within transcript t, not an average across transcripts</span>$$\langle x_t\rangle_t=\frac{1}{|I_t|}\sum_{i\in I_t}x_{ti},\qquad N_t(x_t)=\frac{x_t}{\langle x_t\rangle_t}.$$</div>
+<p>The interior must be nonempty, and the normalization denominator must be positive and finite. Here K always means K normalized on this same interior. Padding and terminal placeholders are excluded. The encoder still receives the <strong>full CDS</strong>; an interior scoring mask does not remove sequence context from the encoder.</p>
+<p>The primary model is count-trained: observed counts are targets, while CDS-derived representations and dataset IDs are inputs. The existing nucleotide/codon/amino-acid encoding is deterministically derived from the CDS. K and capture factors are used only for synthetic evaluation or explicitly separate oracle/supervised controls.</p>
+<details>
+<summary>How the real synthetic generator relates to the simplified K derivation</summary>
+<p>The saved trajectories are $q_{tri}$, the capture probabilities are $c_{tdi}$, and the generating means in this campaign are</p>
+<div class="equation">$$\lambda_{tdri}=20q_{tri}c_{tdi},\qquad \bar q_{ti}=\frac{q_{t1i}+q_{t2i}}{2},\qquad \lambda_{tdi}=\frac12\sum_{r=1}^{2}\lambda_{tdri}=20\bar q_{ti}c_{tdi}.$$</div>
+<p>The saved count distribution is NB2 with variance $\mu+0.1\mu^2$. Capture is not normalized away after multiplication. The identity above was already checked in the completed diagnostics. The main mathematical discussion below follows the requested simplified measurement model $m_{tdi}=C_{td}K_{ti}b_{tdi}$. It does not silently replace the actual generating means by K. The reported K metrics are the actual saved evaluations. The analysis of arithmetic versus geometric capture applies equally to an unbiased occupancy target.</p>
+</details>
+</section>
+
+<section id="model">
+<h2>3. What geometric centering does—and does not do</h2>
+<p><span class="tag">Exact factorization identity</span></p>
+<p>The learned-gamma, predicted-amplitude model used by the frozen campaign is</p>
+<div class="equation">$$\widehat\mu_{tdri}=A_{td}L_{ti}\gamma_{tdi},\qquad \gamma_{tdi}=\exp(g_{tdi}).$$</div>
+<p>The prediction is the same for the two replicas in this fitted mode. Replicas still contribute distinct observed targets to the count loss. The amplitude is a scalar predicted from a pooled CDS representation and dataset identity. The fixed exposure value 20 is an intercept offset; it is not a transcript-specific oracle scale.</p>
+<p>The constraints on the common interior are</p>
+<div class="equation">$$\langle L_t\rangle_t=1,\qquad \sum_d\pi_dg_{tdi}=0,\qquad \langle g_{td}\rangle_t=0,\qquad \pi_d\geq0,\quad\sum_d\pi_d=1.$$</div>
+<p>The first makes L an arithmetic-mean-one shape. The second makes gamma’s <em>reference-weighted geometric mean across datasets</em> equal one at each position. The third makes gamma’s geometric mean across positions equal one within a dataset. Neither log-centering condition says that gamma’s <em>arithmetic</em> mean is one.</p>
+<h3>3.1 Derivation of the geometric meaning of L</h3>
+<p>Let $\widehat\mu_{td}=\frac12\sum_r\widehat\mu_{tdr}$ denote the replica-averaged prediction. Take logarithms and average over the frozen reference:</p>
+<div class="equation">$$\sum_d\pi_d\log\widehat\mu_{tdi}=\sum_d\pi_d\log A_{td}+\log L_{ti}+\underbrace{\sum_d\pi_dg_{tdi}}_{0}.$$</div>
+<p>The amplitude term is constant across codon positions. Exponentiating and normalizing therefore gives</p>
+<div class="equation">$$\boxed{L_t=N_t\!\left[\exp\!\left(\sum_d\pi_d\log\widehat\mu_{td}\right)\right].}$$</div>
+<p>This identity holds for any positive outputs satisfying the centering constraint. It does <strong>not</strong> assume perfect fitting or a correct simulator. With a different post-processing weight vector $v\ne\pi$, the corresponding geometric consensus generally need not equal L.</p>
+<h3>3.2 The amplitude is not the profile mean</h3>
+<div class="equation">$$\langle\widehat\mu_{td}\rangle_t=A_{td}\langle L_t\gamma_{td}\rangle_t.$$</div>
+<p>Because the final product is not constrained to have mean one, $A_{td}$ is not generally the mean or total predicted count. It is also not automatically the generator’s pre-bias exposure. This distinction matters when deciding which quantities to average or divide by.</p>
+<p class="callout proof">Geometric centering is a reference convention for the factorization. It does not assert that the absolute capture distortions cancel, and it does not prohibit a different downstream readout.</p>
+</section>
+
+<section id="readout">
+<h2>4. The proposed arithmetic output</h2>
+<p>Freeze a nonnegative weight vector $v$, with $\sum_dv_d=1$, before confirmation testing. Reconstruct predicted means, average them over replicas, combine them across datasets, and normalize only the final profile:</p>
+<div class="equation">$$\boxed{R_t=N_t\!\left(\sum_dv_d\widehat\mu_{td}\right)=N_t\!\left(L_t\sum_dv_dA_{td}\gamma_{td}\right).}$$</div>
+<p>This uses only L, gamma, amplitude, and frozen weights. It needs neither observed test-transcript counts nor synthetic ground truth. A separate gamma = 1 model is unnecessary at inference; it remains an important evaluation baseline.</p>
+<div class="table-scroll"><table>
+<caption>These operations are different estimators.</caption>
+<thead><tr><th>Readout</th><th>Definition</th><th>Interpretation</th></tr></thead>
+<tbody>
+<tr><td>Original L</td><td>$L_t$</td><td>The model’s native geometric-reference shared shape.</td></tr>
+<tr><td>Raw arithmetic R</td><td>$N_t(\sum_dv_d\widehat\mu_{td})$</td><td>Retains predicted relative count scales before averaging. Called <code>A_raw</code> in saved results.</td></tr>
+<tr><td>Shape-balanced arithmetic</td><td>$\sum_dv_dN_t(\widehat\mu_{td})$</td><td>Gives normalized shapes the weights v. Already mean one. Called <code>A_shape</code>.</td></tr>
+<tr><td>Arithmetic gamma only</td><td>$N_t(L_t\sum_dv_d\gamma_{td})$</td><td>Drops fitted amplitudes. It is not the raw arithmetic rule evaluated in the main result.</td></tr>
+</tbody></table></div>
+<p class="warning"><strong>Do not silently replace L inside the fitted forward model.</strong> Export R as an additional candidate profile, such as <code>shared_arithmetic_readout</code>. Replacing L by R while retaining the same A and gamma would change the count predictions. Merely computing R leaves all fitted predictions and constraints intact.</p>
+<p>Normalizing R to mean one is a reporting convention for its shape. It does not normalize the model’s count means, does not use the observed total, and does not impose mass conservation.</p>
+</section>
+
+<section id="conditions">
+<h2>5. Exact and approximate recovery: the actual assumptions</h2>
+<h3>5.1 Start from the requested simplified measurement model</h3>
+<p>For each fixed transcript, assume positive replica-averaged generating means of the form</p>
+<div class="equation">$$m_{tdi}=C_{td}K_{ti}b_{tdi},\qquad K_{ti}>0,\qquad\langle K_t\rangle_t=1.$$</div>
+<p>$C_{td}$ is a position-independent scale in expected counts per codon, and $b_{tdi}>0$ is the absolute, dimensionless bias. If biological replicas have different positional profiles, this simplified equation is an assumption about their averaged means, not a consequence of averaging arbitrary replicas.</p>
+<p>In this section only, first suppose the fitted predicted means equal these generating means. This is a mean-level diagnostic assumption, not a statement that the network actually fits perfectly.</p>
+<h3>5.2 What the ideal geometric reference would recover</h3>
+<p>Define the geometric bias under the model reference:</p>
+<div class="equation">$$G_{ti}=\exp\!\left(\sum_d\pi_d\log b_{tdi}\right).$$</div>
+<p>Substituting the generating means into the identity for L yields</p>
+<div class="equation">$$L_t^{\mathrm{ref}}=N_t(K_tG_t).$$</div>
+<p>Position-independent exposure factors disappear under normalization. Positional variation in G does not. This is why accurate recovery of relative gamma need not make original L close to K.</p>
+<h3>5.3 What the ideal arithmetic readout would recover</h3>
+<p>Define the scale-weighted arithmetic bias:</p>
+<div class="equation">$$B_{ti}=\sum_dv_dC_{td}b_{tdi},\qquad a_t=\langle K_tB_t\rangle_t>0.$$</div>
+<p>B and a have count-scale units; K and the normalized readout are dimensionless. The ideal arithmetic output is</p>
+<div class="equation">$$R_t^\star=N_t(K_tB_t)=\frac{K_tB_t}{a_t}.$$</div>
+<p class="callout proof"><strong>Exact conditional theorem.</strong> For positive K and fixed weights, the arithmetic readout equals K if and only if B is constant over the evaluated positions.</p>
+<div class="equation">$$\boxed{R_t^\star=K_t\quad\Longleftrightarrow\quad B_{ti}=a_t\ \text{for every }i\in I_t.}$$</div>
+<p><strong>Proof.</strong> If $R_{ti}^\star=K_{ti}$, divide $K_{ti}B_{ti}/a_t=K_{ti}$ by positive $K_{ti}$ to obtain $B_{ti}=a_t$. Conversely, if $B_{ti}=b_t$ is constant, then $a_t=b_t\langle K_t\rangle_t=b_t$, giving $R_t^\star=K_t$. If K has zero entries, necessity applies only on its positive support; the statement above explicitly assumes positivity.</p>
+<p>If the accepted target includes a shared distortion $b_{0,t}>0$, the corresponding result is</p>
+<div class="equation">$$R_t^\star=N_t(K_tb_{0,t})\quad\Longleftrightarrow\quad B_t=k_tb_{0,t}\ \text{for some scalar }k_t>0.$$</div>
+<p>This is precisely the compromise under discussion: relative distortions may cancel while a common positional component remains.</p>
+<h3>5.4 Approximate recovery is about positional variation, not the average bias level</h3>
+<p>The ideal error has a direct expression:</p>
+<div class="equation">$$R_{ti}^\star-K_{ti}=K_{ti}\left(\frac{B_{ti}}{a_t}-1\right).$$</div>
+<p>A constant yield reduction changes a but does not change shape. Spatial deviations of B from its K-weighted level a do. For example, the condition $|B_{ti}/a_t-1|\leq\eta$ implies $|R_{ti}^\star-K_{ti}|\leq\eta K_{ti}$. This is a relative pointwise error bound, not a Pearson-correlation guarantee.</p>
+<p>More datasets help only when their weighted contributions make B less shape-distorting. Different names or different generating mechanisms do not establish cancellation. Independence is neither necessary for the finite-panel theorem nor sufficient by itself: even independent biases can have a position-dependent expectation. Repeated copies of the same distorted profile are not independent information.</p>
+<h3>5.5 Add fitting error explicitly</h3>
+<p>Let $e_{td}=\widehat\mu_{td}-m_{td}$ and $E_t=\sum_dv_de_{td}$. E is the pooled prediction error, in count units. Provided the predicted aggregate has positive mean,</p>
+<div class="equation">$$R_t=\frac{K_tB_t+E_t}{a_t+\langle E_t\rangle_t},\qquad R_t-R_t^\star=\frac{E_t-R_t^\star\langle E_t\rangle_t}{a_t+\langle E_t\rangle_t}.$$</div>
+<p>The final recovery error therefore depends on both the residual bias combination and the spatial structure of fitting error. Small pooled prediction error is a useful sufficient ingredient, but it is not necessary for an empirical improvement. A sequence learner may smooth finite biological or count fluctuations and be closer to K than the corresponding average of exact finite-trajectory generating means.</p>
+<p class="warning">The noiseless reference is a diagnostic, <strong>not a performance ceiling</strong>. Fitting error can hurt or help agreement with K. The two effects should not be conflated.</p>
+<h3>5.6 What must be assumed for an improvement claim?</h3>
+<div class="table-scroll"><table>
+<thead><tr><th>Claim</th><th>Required condition</th><th>What centering alone supplies</th></tr></thead>
+<tbody>
+<tr><td>Exact K recovery with perfect mean fitting</td><td>B is position-independent.</td><td>No such guarantee.</td></tr>
+<tr><td>Recovery up to accepted shared bias</td><td>B is proportional to that shared bias.</td><td>No such guarantee.</td></tr>
+<tr><td>Improvement over original L</td><td>The total arithmetic-readout error is smaller for the declared metric.</td><td>Only an exact definition of original L’s geometric reference.</td></tr>
+<tr><td>Improvement over gamma = 1</td><td>The learned-profile arithmetic readout outperforms a separately fitted restricted model.</td><td>No ordering of the two models’ biological errors.</td></tr>
+<tr><td>Generalization to another panel or depth</td><td>Favorable bias, scale, and fitting behavior persists there.</td><td>No robustness theorem.</td></tr>
+</tbody></table></div>
+<p>The arithmetic–geometric mean inequality orders unnormalized numerical values; it does not order correlations or distances between normalized profiles and K.</p>
+</section>
+
+<section id="examples">
+<h2>6. Examples and counterexamples</h2>
+<p><span class="tag">Exact finite examples</span> These examples use three evaluated positions, positive mean-one $K=(1/2,1,3/2)$, two datasets, equal reference/readout weights, and common exposure $C_1=C_2=1$. All listed biases lie in $(0,1]$, so they can be interpreted as capture probabilities. They are algebraic witnesses, not claims of membership in the original simulator’s restricted capture families.</p>
+<h3>6.1 Arithmetic recovers K; the geometric reference does not</h3>
+<div class="equation">$$b_1=(0.8,0.5,0.3),\qquad b_2=(0.2,0.5,0.7).$$</div>
+<p>The arithmetic bias is constant:</p>
+<div class="equation">$$B=\tfrac12(b_1+b_2)=(0.5,0.5,0.5),\qquad R^\star=K.$$</div>
+<p>But the geometric bias is nonconstant:</p>
+<div class="equation">$$G=(\sqrt{0.16},\sqrt{0.25},\sqrt{0.21}),\qquad L^{\mathrm{ref}}=N(KG)\ne K.$$</div>
+<p>This is a concrete route to improving K recovery without changing the learned factorization. More generally, complementary biases $b_1=b_0(1+\epsilon)$ and $b_2=b_0(1-\epsilon)$ give arithmetic bias $b_0$ and geometric bias $b_0\sqrt{1-\epsilon^2}$. If the magnitude of $\epsilon$ varies spatially, the geometric reference contains an additional shape distortion.</p>
+<h3>6.2 The reverse can also happen</h3>
+<div class="equation">$$b_1=(0.8,0.4,0.2),\qquad b_2=(0.1,0.2,0.4).$$</div>
+<p>Now the products are all 0.08, so G is constant and the geometric reference equals K. The arithmetic bias is $(0.45,0.30,0.30)$, which is not constant:</p>
+<div class="equation">$$L^{\mathrm{ref}}=K,\qquad R^\star=(9/13,12/13,18/13)\ne K.$$</div>
+<p>This refutes any unconditional statement that arithmetic post-processing must improve recovery. The direction depends on how distortions combine.</p>
+<h3>6.3 When there is nothing to cancel</h3>
+<p>If every dataset has the same positional distortion up to a scalar, $b_{tdi}=k_{td}b_{0,ti}$, then both ideal readouts are $N_t(K_tb_{0,t})$. Extra copies, improved relative-gamma fitting, or a different averaging rule do not remove that common factor.</p>
+<p>The useful question is not “Is arithmetic always better?” It is “Which readout has smaller biological-target error over the explicitly intended distribution of datasets, scales, and sequences?”</p>
+</section>
+
+<section id="unity">
+<h2>7. Why gamma = 1 can make L closer to K</h2>
+<p>With gamma fixed to one, the model must explain all dataset profiles using a common shape:</p>
+<div class="equation">$$\widehat\mu^{(0)}_{tdi}=A^{(0)}_{td}L^{(0)}_{ti}.$$</div>
+<p>It cannot assign a different positional correction to each dataset. Its shared sequence predictor therefore learns a compromise. That compromise can be closer to K than the geometric-reference L, even if it predicts the individual observed datasets less well.</p>
+<h3>7.1 An exact illustrative calculation—not the implemented NB solution</h3>
+<p>Fix a transcript. Consider the population Poisson negative log-likelihood with arbitrary free amplitudes, fixed nonnegative dataset loss weights $w_d$, and a free positive mean-one shape L:</p>
+<div class="equation">$$\mathcal J(L,A)=\sum_dw_d\sum_{i\in I_t}\left[A_dL_i-m_{di}\log(A_dL_i)\right]+\text{constant}.$$</div>
+<p>For each positive-weight dataset, differentiating in $A_d$ and using $\sum_iL_i=|I_t|$ gives $A_d=\langle m_d\rangle_t$. At those amplitudes, the only shape-dependent term is $-\sum_i(\sum_dw_dm_{di})\log L_i$. Minimizing it subject to mean-one L gives</p>
+<div class="equation">$$L^{(0)}=N_t\!\left(\sum_dw_dm_d\right).$$</div>
+<p>Thus an exact arithmetic-consensus interpretation exists in this restricted likelihood calculation. It explains why a shared-only fit can benefit from arithmetic cancellation.</p>
+<h3>7.2 Why this is not an exact formula for the actual network</h3>
+<p>The campaign uses fixed-dispersion NB2, not Poisson, and amplitudes/shapes are predicted through sequence-dependent functions shared across transcripts rather than freely optimized arrays. For NB2, the population derivative with respect to log mean is</p>
+<div class="equation">$$\frac{\partial\,\mathbb E[\ell_{\mathrm{NB2}}]}{\partial\log\mu}=\frac{\mu-m}{1+\alpha\mu},\qquad\alpha=0.1.$$</div>
+<p>The mean-dependent denominator, shared network parameters, finite observations, and optimization alter the compromise. Gamma = 1 may also reduce estimation variance or encourage different sequence denoising. The saved ablation alone does not uniquely apportion these mechanisms.</p>
+<p>Arithmetic post-processing allows the full model to fit relative dataset effects while using a different consensus for biological evaluation. It does not claim the output must equal the separately trained gamma = 1 model.</p>
+<details>
+<summary>Why two separately trained models do not provide two independent biological equations</summary>
+<p>The restricted and full models generally have different amplitudes $A^{(0)}$ and $A^{(\gamma)}$, and different fitted count means. Treating them as two exact observations with the same amplitude would impose an equality the fitting procedure never supplied. Both models are transformations of the same training observations; they are not additional measurement channels.</p>
+<p>If their count means were exactly equal for every dataset and position, taking the native weighted geometric consensus of both sides would force their normalized shared shapes to coincide. Their ratio could no longer supply a new positional biological signal. In particular, the within-profile log-centering would force the remaining position-constant gamma factors to one.</p>
+<p>A two-model ensemble can still be an estimator with useful complementary errors. That is an empirical prediction claim, not a new identification equation. The simpler proposal here uses just the learned-gamma model.</p>
+</details>
+</section>
+
+<section id="results">
+<h2>8. What the saved results show</h2>
+<p><span class="tag empirical">Empirical, conditional on this campaign</span></p>
+<p>These tables reuse the verified outputs of <a href="../analyses/artifacts/synthetic/ribounmix_offline_diagnostics_20261012/report.md">“RiboUnmix v2: four offline diagnostics of K recovery”</a>. They do not come from a new aggregation sweep or new training. The primary comparison uses all 16 datasets, nominal exposure 20, training seed 42, and the same 1,920 test transcripts, each from a distinct gene. Historical predictions and checkpoint choices are preserved.</p>
+<p>The frozen cohort contains 15,364 training, 1,920 validation, and 1,920 test transcripts. The campaign used NB-only training, fixed dispersion 0.1, predicted amplitudes, no mass-conservation normalization, no shared-s branch, and equal observation-loss dataset weights. Equal versus score reference changes the centering convention, not the observation-loss weights. Checkpoint selection used validation count loss, not K.</p>
+<h3>8.1 Descriptive medians across test transcripts</h3>
+@@RECOVERY_TABLE@@
+<p class="source-note">Source: <a href="../analyses/artifacts/synthetic/ribounmix_offline_diagnostics_20261012/recovery_summary.csv">recovery_summary.csv</a>. Each displayed metric has 1,920 valid transcripts and no undefined values. Higher Pearson/Spearman and lower mean-one shape RMSE are better. Native arithmetic weights equal each model’s frozen reference weights. This is a predefined comparison, not a claim to have selected the best of every examined reweighting.</p>
+<p>The gain over observed-count pooling is larger than the gain over the gamma = 1 sequence model. That distinction matters: sequence-based prediction already provides substantial improvement, while the incremental benefit of the arithmetic readout over the strong shared-only model is smaller.</p>
+<h3>8.2 Paired improvements over the matched gamma = 1 model</h3>
+<p>For every gene, subtract its gamma = 1 metric from the corresponding arithmetic-readout metric. The table reports the median of those paired differences, with 95% intervals from 1,000 paired gene-bootstrap resamples:</p>
+@@PAIRED_TABLE@@
+<p class="source-note">Source: <a href="../analyses/artifacts/synthetic/ribounmix_offline_diagnostics_20261012/paired_recovery_differences.csv">paired_recovery_differences.csv</a>. Positive differences favor arithmetic for correlations; negative differences favor arithmetic for RMSE. Each comparison has 1,920 valid pairs. A median paired difference is not generally the difference between two marginal medians.</p>
+<p>The score-reference arithmetic readout improves Pearson for about 96.98% of the test genes; the equal-reference arithmetic readout does so for about 80.21%. This does not imply every gene or every metric improves. The equal-reference median paired changes in top-10% site recall and local-peak recall are both zero. The score-reference median top-site recall change is +0.012048, but its median local-peak recall change is also zero. Correlation improvement is not a blanket peak-recovery result.</p>
+<h3>8.3 Existing evidence also limits the claim</h3>
+<ul>
+<li>Across the available native arithmetic comparisons in the previous report, K Pearson improved over original L in 14 of 14 comparisons.</li>
+<li>Against the matched gamma = 1 model, only 2 of those 14 comparisons improved Pearson with intervals entirely above zero: the two all-16 raw-arithmetic comparisons. The other 12 were below gamma = 1 with intervals entirely below zero. These are readout/panel comparisons, not 14 independent training seeds.</li>
+<li>In the all-16 setting, shape-balanced arithmetic had median K Pearson approximately 0.89931 for the equal-reference fit and 0.91893 for the score-reference fit, both below gamma = 1.</li>
+<li>The already computed noiseless-reference comparisons favored arithmetic over the corresponding geometric references in the examined cases. They support an aggregation effect in this simulator, not a universal mathematical ordering.</li>
+</ul>
+<p>The bootstrap intervals quantify gene-to-gene uncertainty conditional on the existing fitted models and synthetic realization. They do <strong>not</strong> quantify training-seed, biological-trajectory, capture-realization, or simulator-family uncertainty.</p>
+<p class="warning"><strong>Do not reinterpret the retrospective test cohort as fresh confirmation.</strong> It has already been used to diagnose the model and motivate this readout. The effect is a real saved benchmark observation, but the procedure was not independently confirmed on a new untouched test cohort.</p>
+</section>
+
+<section id="sensitivity">
+<h2>9. Scale, weights, and dataset duplication</h2>
+<h3>9.1 The effective weights in raw arithmetic are not just v</h3>
+<p>Let the predicted mean count and mean-one predicted shape of dataset d be</p>
+<div class="equation">$$T_{td}=\langle\widehat\mu_{td}\rangle_t=A_{td}\langle L_t\gamma_{td}\rangle_t,\qquad h_{td}=N_t(\widehat\mu_{td}).$$</div>
+<p>Then the raw arithmetic readout can be written exactly as</p>
+<div class="equation">$$R_t=\sum_d\omega_{td}h_{td},\qquad \omega_{td}=\frac{v_dT_{td}}{\sum_ev_eT_{te}}.$$</div>
+<p>Although v is frozen, the effective shape weights $\omega_{td}$ depend on transcript-specific predicted count scale. Shape-balanced arithmetic instead uses v directly. The difference is not merely cosmetic normalization.</p>
+<h3>9.2 Exact response to multiplying one dataset by a scalar</h3>
+<p>Hold all predicted shapes and v fixed. Multiply dataset j’s count profile by a positive scalar c. Write $\omega_{tj}$ for its original effective weight. Then</p>
+<div class="equation">$$R_t(c)-R_t(1)=\frac{(c-1)\omega_{tj}}{1+(c-1)\omega_{tj}}\left[h_{tj}-R_t(1)\right].$$</div>
+<p>This follows by writing the new numerator as the old numerator plus $(c-1)v_jT_{tj}h_{tj}$ and applying the same change to its mean. It shows the mechanism directly:</p>
+<ul>
+<li>If $c=1$, there is no change.</li>
+<li>If $h_{tj}=R_t(1)$ or $v_j=0$, scaling that dataset does not change the readout.</li>
+<li>Otherwise, larger c moves the result toward that dataset’s shape. If its weight is positive, the limit as $c\to\infty$ is $h_{tj}$.</li>
+<li>As $c\to0$, the result approaches leave-one-dataset-out pooling, provided other datasets retain positive total weight.</li>
+<li>Multiplying every dataset by the same c leaves R unchanged.</li>
+</ul>
+<p>This is a structural scale dependence of the estimator, not evidence of a training failure or an implementation bug.</p>
+<h3>9.3 What the completed frozen-prediction stress test found</h3>
+<p>Each intervention was applied to one dataset ID at a time, without retraining, recentering, or changing predicted shapes. For each gene, effects were averaged across the 16 single-dataset interventions; the table then reports the median across genes. The intervention rows are therefore not treated as independent biological samples.</p>
+@@SENSITIVITY_TABLE@@
+<p class="source-note">Source: <a href="../analyses/artifacts/synthetic/ribounmix_cds_feasibility_20261013/offline/sensitivity_summary.csv">sensitivity_summary.csv</a>. Output-change RMSE compares perturbed and unperturbed mean-one readouts; it is not RMSE against K. Delta K Pearson compares their Pearson metrics against K. All rows have 1,920 valid gene summaries. These results concern post-processing sensitivity, not the behavior of a retrained model.</p>
+<p>For the score-reference fit, the 10-fold single-dataset scaling stress gives median change in K Pearson <strong>−0.03122</strong>, with 95% interval approximately <strong>[−0.03144, −0.03100]</strong>. This is larger in magnitude than the unperturbed +0.00739 advantage over gamma = 1. The statistics summarize different paired contrasts and should not be subtracted as though they were the same median; the point is that scale-only sensitivity is substantial.</p>
+<p>The diagnostic scalars are known only because this is a controlled intervention. They are not supplied to a proposed real-data estimator. The result motivates either a restricted domain of validity or a separately validated scale-handling rule—not an oracle correction using unknown exposure factors.</p>
+<h3>9.4 Duplication and weight splitting mean different things</h3>
+<div class="table-scroll"><table>
+<thead><tr><th>Operation</th><th>What changes?</th><th>Expected result</th></tr></thead>
+<tbody>
+<tr><td>Duplicate a dataset and give the copy another full original weight, then renormalize</td><td>The empirical reference composition. Dataset j now has twice the total reference weight relative to the others.</td><td>Raw and shape-balanced aggregates generally change. For raw arithmetic, the output matches the corresponding 2-fold single-dataset scaling operation.</td></tr>
+<tr><td>Split the original weight between two identical copies</td><td>Only the representation of the same weighted collection.</td><td>Both aggregates remain unchanged, up to floating-point rounding.</td></tr>
+<tr><td>Remove a dataset and renormalize the remaining weights</td><td>The reference composition and relative influence of surviving profiles.</td><td>Both aggregates generally change.</td></tr>
+<tr><td>Keep original L while perturbing only exported dataset profiles</td><td>Nothing about the stored L.</td><td>L remains unchanged by construction. This is not evidence that retraining L is panel-invariant.</td></tr>
+</tbody></table></div>
+<p>The saved maximum weight-splitting residual was approximately $3.55\times10^{-15}$. Shape-balanced averaging was invariant to the tested positive scalar interventions to approximately $8.88\times10^{-16}$. These are finite floating-point checks of algebraic invariants, not evidence that shape-balanced averaging recovers biology better.</p>
+<p>A biological target should not be <em>defined</em> by how many copies of a dataset happen to appear. An empirical panel average legitimately depends on its weights. Sensitivity to multiplicity therefore helps distinguish these interpretations; it does not automatically invalidate a useful finite-sample estimator, which can depend on which observations it receives.</p>
+<h3>9.5 What quality weighting can and cannot do</h3>
+<p>The campaign’s score weights are proportional to <strong>inverse <code>quality_rank_score</code></strong>, renormalized in the selected panel. The saved score combines training-only ranks for depth, transcript support, and replica agreement. This is the implemented direction, not an assumption based on the score’s name.</p>
+<p>Those weights can select a more useful empirical reference, but they are not verified inverse-variance weights and do not establish absence of positional bias. A reproducible bias can coexist with strong replica agreement. More depth can reduce sampling noise while leaving a systematic distortion unchanged. In raw arithmetic, score weights also act alongside the scale-dependent factors T.</p>
+<p>Reference weights $\pi$, readout weights v, and training-loss weights w should remain separately recorded. Do not optimize any of them against the already examined test K and then call the result independently validated.</p>
+</section>
+
+<section id="validation">
+<h2>10. A reproducibility and validation plan</h2>
+<p><span class="tag conditional">Proposed checks—not additional runs performed for this document</span></p>
+<p>The cheapest next step is to freeze the arithmetic rule and preserve its existing evidence. Do not launch another architecture or depth sweep to rediscover the same result. The two previously requested feasibility controls remain separate diagnostics; no result from an unfinished control is assumed here.</p>
+<h3>Step 1 — Freeze the exact candidate and its provenance</h3>
+<ul>
+<li>Save the checkpoint hash, actual execution code revision, environment, dataset-ID ordering, cohort split, common mask, and metric implementation.</li>
+<li>Declare whether v is uniform or the frozen score vector; preserve the numeric vector, not just its label.</li>
+<li>Record replica averaging and the order “form predicted means → average replicas → average datasets → normalize”. Keep original L alongside R.</li>
+<li>Use only permitted sequence-derived inputs and dataset IDs. For the count-trained candidate, neither K nor capture factors enter the loss, inputs, or checkpoint choice.</li>
+</ul>
+<p>The historical audit authenticated predictions but also identified four source files that changed after execution. Frozen configurations and reconstructed outputs support the stated conventions; they do not recover an exact historical source checkout. Numerical replay of frozen predictions is better supported than byte-for-byte reproduction of historical training.</p>
+<h3>Step 2 — Verify the inference implementation without retraining</h3>
+<p>Check direct averaging against the factorized expression, common-scaling invariance, dataset permutation invariance, and identical-copy weight splitting. Use positive finite profiles and the same nonempty mask. Reject invalid inputs rather than silently adding an epsilon that changes the estimator. Existing audits already cover important parts of this step; reuse them.</p>
+<h3>Step 3 — Define the primary comparisons before new confirmation</h3>
+<p>Compare R against original L, the matched gamma = 1 model, and observed-count pooling. Use the same genes, masks, weights appropriate to each declared baseline, and metric definitions. Pearson should not be the only outcome: retain Spearman and mean-one shape RMSE, and assess peak metrics separately if peak recovery is part of the biological claim.</p>
+<p>Predeclare a practically meaningful improvement threshold and permitted secondary-metric trade-offs. A narrow interval around a tiny difference is not automatically a useful improvement. Do not pick a threshold after viewing the confirmation results.</p>
+<h3>Step 4 — Distinguish three kinds of reproducibility</h3>
+<div class="table-scroll"><table>
+<thead><tr><th>Question</th><th>Appropriate test</th><th>What it does not establish</th></tr></thead>
+<tbody>
+<tr><td>Numerical reproduction</td><td>Replay the frozen estimator from authenticated predictions and weights.</td><td>Stability across retraining or new data.</td></tr>
+<tr><td>Training reproducibility</td><td>A small, predeclared set of matched training seeds with unchanged architecture, cohort, loss, stopping rule, and budget.</td><td>Robustness to a different simulator or dataset composition.</td></tr>
+<tr><td>Scientific generalization</td><td>Evaluate the frozen procedure on untouched genes and independently specified simulator realizations or conditions.</td><td>Recovery of real K without additional biological validation.</td></tr>
+</tbody></table></div>
+<p>A future budgeted confirmation could use three to five matched training seeds as an initial stability screen, not a guarantee of precise seed-level uncertainty. Report effects for each seed and variability across seeds. Do not treat gene×seed rows as independent genes. A paired gene bootstrap for one fitted seed cannot stand in for a training-seed uncertainty analysis.</p>
+<h3>Step 5 — Use fresh confirmation, not repeated inspection of the same test genes</h3>
+<p>The current test set has already informed the proposed readout. Choose any further readout details on development data, then lock them. New counts or trajectories on the same genes test realization sensitivity, not generalization to unseen sequences. Fresh genes test sequence generalization; changed capture or scale conditions test another kind of distribution shift. Label these separately.</p>
+<p>Keep the existing 1,000 paired gene-bootstrap procedure and declared transcript ordering for directly comparable gene-level intervals. Preserve undefined correlations and valid counts. Keep stable numerical order for summation and tie-sensitive metrics: the previous audit found that near-tie rounding can change Spearman and peak/cutoff metrics without materially changing profiles.</p>
+<h3>Step 6 — Make scale and composition failure part of the decision</h3>
+<p>Reuse the already completed frozen-prediction scale, leave-one-out, duplication, and weight-splitting diagnostics. They already show that raw arithmetic is not invariant to arbitrary dataset-specific scaling. A future test should address a named unresolved condition, such as new coverage mixtures or independent capture realizations, rather than repeating identical perturbations.</p>
+<p>If a scale-stable rule is proposed later, restrict it to predicted quantities and frozen weights and validate it separately. Shape-balanced averaging is an available scale-invariant comparator, but it is not the current performance winner. Choosing a better-looking blend on the existing test K would be retrospective tuning.</p>
+<h3>Step 7 — Interpret the two feasibility controls separately</h3>
+<p>The supervised sequence-to-K control can test representational capacity and optimization. The count-trained, gamma = 1 control without positional capture can test recovery when that distortion is absent. They help diagnose the underlying learner but are not prerequisites for algebraically defining R, and neither validates the raw arithmetic rule under arbitrary scale or panel changes. K supervision belongs only to the explicitly labeled supervised control.</p>
+<p class="callout"><strong>Confirmation standard:</strong> a frozen readout gives a practically useful paired improvement over the strong gamma = 1 baseline on fresh confirmation data, with stable direction across matched training seeds and an explicitly stated range of scale/composition conditions. Failure of one condition narrows the claim; it must not be repaired by silently selecting another estimator on the same test set.</p>
+</section>
+
+<section id="implementation">
+<h2>11. Inference contract and practical checks</h2>
+<p>The following is an algorithm specification, not a newly installed model path. It expresses exactly which information may enter the candidate output:</p>
+<pre><code>Inputs for one transcript:
+    L[i]                 shared predicted shape
+    gamma[d, i]          predicted relative corrections
+    amplitude[d]         predicted count amplitudes
+    reference_weights[d] frozen readout weights
+    interior_mask[i]     derived from CDS length
+
+predicted_mean[d, i] = amplitude[d] * L[i] * gamma[d, i]
+pooled[i] = sum_d(reference_weights[d] * predicted_mean[d, i])
+R[i] = pooled[i] / mean(pooled[interior_mask])
+
+Return both the unchanged L and the new R.
+Do not read measured test counts, K, or capture profiles.</code></pre>
+<p>If a future permitted model predicts different replica means, average the <em>means</em> before combining datasets. Averaging log means is not the same operation. The current campaign has identical predicted means across replicas.</p>
+<h3>11.1 Numerical and indexing safeguards</h3>
+<ul>
+<li>Check dataset-ID alignment between amplitudes, gamma, and weights. A matching vector length is not enough.</li>
+<li>Use the same mask for all datasets of a transcript and for every normalization. Exclude padding. Reject an empty interior.</li>
+<li>Check finite positive predictions on the evaluated domain and finite nonnegative weights with positive total. Normalize weights once.</li>
+<li>Use float64 for reproducible offline aggregation. For extreme predicted scales, use a mathematically equivalent stable log-sum-exp computation instead of overflowing exponentials. Do not silently clip values or add pseudocounts.</li>
+<li>Record deterministic dataset and transcript order. Near ties can affect rank and peak metrics even if Pearson and RMSE are unchanged to numerical tolerance.</li>
+<li>For a single dataset, centering forces gamma to one and the arithmetic readout equals L. If all predicted shapes coincide, arithmetic and shape-balanced readouts coincide regardless of amplitudes.</li>
+</ul>
+<h3>11.2 Metric definitions and aggregation units</h3>
+<p>Pearson is the correlation across evaluated codons within each transcript. Spearman is the Pearson correlation of within-transcript ranks, using the existing average-rank tie convention. Mean-one shape RMSE is</p>
+<div class="equation">$$\operatorname{RMSE}_t(R,K)=\sqrt{\frac{1}{|I_t|}\sum_{i\in I_t}\left[N_t(R_t)_i-N_t(K_t)_i\right]^2}.$$</div>
+<p>R and K are already mean-one in the equations; the explicit normalization above states the evaluation contract. Constant profiles have undefined correlation, not correlation zero. Preserve those values and their counts. Do not pool all codons into a single correlation, which would weight long transcripts differently from the existing per-transcript analysis.</p>
+<p>For paired comparisons, align transcript IDs first, compute differences on defined pairs, then summarize across genes. Bootstrap genes with the same resample indices for both methods. Existing paired estimates use a declared transcript-ID ordering and 1,000 PCG64(42) resamples; changing the order can change finite-bootstrap endpoints.</p>
+<h3>11.3 A cheap mechanistic check available only in synthetic development data</h3>
+<p>The exact generating profiles allow an oracle comparison of $N_t(K_tB_t)$ with the corresponding geometric reference in the simplified model, or the matching occupancy-based construction for the actual simulator. This tests whether arithmetic bias cancellation itself is favorable. Compare that with the fitted readout to separate aggregation distortion from fitting effects.</p>
+<p>These noiseless-reference diagnostics already exist and should be reused. Capture factors or K must not be fed back into the primary count-trained model’s inputs, objective, inference rule, or checkpoint selection. Better count likelihood alone cannot certify recovery of an unobserved biological target.</p>
+</section>
+
+<section id="decision">
+<h2>12. Decision and scientific claims</h2>
+<p><span class="tag conditional">Audit verdict: conditional on the bias, scale, and fitting behavior</span></p>
+<p><strong>Normalized claim.</strong> A normalized arithmetic consensus of the current model’s predicted count means is an admissible CDS-only inference output. Under positive, exactly fitted means $m=CKb$, it recovers mean-one K exactly if and only if the weighted arithmetic bias B is constant across evaluated positions. Without that restriction, improvement is a metric- and distribution-dependent empirical question.</p>
+<p>The argument has two separate chains: the implemented factorization plus log-centering proves the geometric identity for L; the assumed generating means plus arithmetic pooling produce B and the conditional recovery theorem. The experimental improvement and scale sensitivity are separate finite evidence, not additional premises that turn the theorem into an unconditional guarantee.</p>
+<div class="table-scroll"><table>
+<thead><tr><th>Obligation or question</th><th>Status</th><th>Conclusion</th></tr></thead>
+<tbody>
+<tr><td>Does a separate arithmetic output preserve the fitted model?</td><td>Passed by construction</td><td>Yes, if original L, gamma, amplitude, and count predictions remain unchanged.</td></tr>
+<tr><td>Is original L the native geometric consensus?</td><td>Proved under the stated output constraints</td><td>Yes; replica averaging is compatible here because the predictions are identical.</td></tr>
+<tr><td>Does arithmetic always recover K or outperform geometric L?</td><td>Refuted as an unrestricted claim</td><td>The reverse example in Section 6 has exact geometric recovery and distorted arithmetic recovery.</td></tr>
+<tr><td>Does it improve the saved all-16 K metrics?</td><td>Computationally verified in that finite setting</td><td>Yes for Pearson, Spearman, and shape RMSE versus the matched gamma = 1 model.</td></tr>
+<tr><td>Is the raw readout scale-invariant?</td><td>Failed, both algebraically and empirically</td><td>Only common scaling is invariant; individual dataset scaling generally changes the output.</td></tr>
+<tr><td>Does it remain better across training seeds and new conditions?</td><td>Not established by the reused evidence</td><td>Requires the frozen confirmation protocol, not another analysis of the same test genes.</td></tr>
+<tr><td>Does it identify the absolute common technical factor?</td><td>Not claimed</td><td>The accepted shared-distortion ambiguity remains; no shared-s branch is reintroduced.</td></tr>
+<tr><td>Does a good synthetic score prove real K recovery?</td><td>Not established</td><td>The justified output is a sequence-derived, reference-dependent consensus with measured synthetic usefulness.</td></tr>
+</tbody></table></div>
+<h3>Recommended next action</h3>
+<p><strong>Retain the existing model and preserve both outputs: original L and raw arithmetic R.</strong> Freeze the candidate readout and weights, keep gamma = 1 as the strong baseline, and prioritize a small independent confirmation of the effect and its scale limits. Do not redesign the model or add prohibited inputs on the strength of this result alone.</p>
+<p>A defensible present-tense summary is:</p>
+<blockquote>In the all-16, depth-20, seed-42 synthetic benchmark, arithmetic aggregation of the learned-gamma model’s predicted count means improved held-out K agreement over its native shared output and a matched gamma = 1 model. The result is conditional on this fitted model and synthetic realization; dataset-specific scale sensitivity and generalization across independent fits and conditions remain important limitations.</blockquote>
+<p>The stronger statement “RiboUnmix v2 now recovers unbiased biological K from CDS and counts” is not supported. Accepting a shared technical component is a coherent modeling compromise, but it should remain explicit in the interpretation of the exported profile.</p>
+</section>
+
+<section id="sources">
+<h2>13. Evidence and document provenance</h2>
+<p>The document generator reads the saved summary CSVs for its numerical tables and verifies their recorded hashes before rendering. It does not refit models, resample counts, regenerate predictions, repeat the completed aggregation analysis, or select checkpoints.</p>
+<ol>
+<li><a href="../analyses/artifacts/synthetic/ribounmix_offline_diagnostics_20261012/report.md">Authoritative four-diagnostic report</a>: historical conventions, primary readouts, paired results, panel limits, and code-provenance limitations.</li>
+<li><a href="../analyses/artifacts/synthetic/ribounmix_offline_diagnostics_20261012/recovery_summary.csv">Recovery summaries</a> and <a href="../analyses/artifacts/synthetic/ribounmix_offline_diagnostics_20261012/paired_recovery_differences.csv">paired recovery differences</a>: direct sources for Tables 8.1 and 8.2.</li>
+<li><a href="../analyses/artifacts/synthetic/ribounmix_offline_diagnostics_20261012/verification.json">Saved independent numerical verification</a> and <a href="../analyses/artifacts/synthetic/ribounmix_offline_diagnostics_20261012/provenance_manifest.json">historical provenance manifest</a>: evidence authentication and the documented scope of prior checks.</li>
+<li><a href="../analyses/artifacts/synthetic/ribounmix_cds_feasibility_20261013/offline/sensitivity_summary.csv">Frozen-profile sensitivity results</a>, <a href="../analyses/artifacts/synthetic/ribounmix_cds_feasibility_20261013/offline/sensitivity_invariants.json">invariance residuals</a>, and <a href="../analyses/artifacts/synthetic/ribounmix_cds_feasibility_20261013/offline/provenance.json">offline diagnostic provenance</a>: Section 9 evidence. This document uses the completed offline part, not an assumed result from unfinished training controls.</li>
+<li><a href="../Models/RiboUnmix/RiboUnmix.py">RiboUnmix implementation</a> and <a href="../Models/RiboUnmixLightningModule.py">training module</a>: current forward and loss implementations. The frozen campaign record remains authoritative where current code differs.</li>
+<li><a href="../analyses/templates/ribounmix_arithmetic_readout.html">Editable HTML/TeX template</a> and <a href="../analyses/render_ribounmix_arithmetic_readout.py">reproducible document renderer</a>: the source of this HTML, not a model modification.</li>
+</ol>
+<p>The document-level validation checks rendering, links, numerical table correspondence, and small algebraic examples. Those checks do not replace the scientific confirmation experiments. Mathematical proof review and proofreading were self-review passes; their agreement is not independent evidence.</p>
+<p>To rebuild only this document and its QA record from the repository root:</p>
+<pre><code>.venv/bin/python analyses/render_ribounmix_arithmetic_readout.py</code></pre>
+<p class="small">The builder uses the repository’s existing pinned MathJax 3.2.2 renderer convention and a headless browser at build time. The delivered HTML embeds the resulting SVG and MathML and has no runtime dependency. Numerical values are conditional on the source snapshots; no new claim of historical training reproduction is made.</p>
+</section>
+
+<footer class="footer">Documentation-only build. Equations are pre-rendered SVG with accessible MathML; no network or JavaScript is needed to read this file. Evidence links are repository-relative. Mathematical arguments are a self-review, not an independent referee report.</footer>
+</main>
+</div>
+</body>
+</html>

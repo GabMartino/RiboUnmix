@@ -1,0 +1,58 @@
+{
+  "claim_id": "RIBOUNMIX_V2_RELATIVE_SCORE_IMPLEMENTATION_20261010",
+  "mathematics": {
+    "assertion_tested": "The finite fixtures verify relative-only output centering under nonuniform pi, count-independent predicted amplitude, score rather than overall-rank weighting, training-only QC, exact count preservation including all-zero pairs, complete-panel collation, checkpoint-version rejection and the matched 105-task design. Related legacy-centering, TASEP generation and QC-score tests are included as regression checks.",
+    "coefficient_domain": "IEEE FP64 numerical diagnostics and FP32 model tensors; exact integer count preservation within declared FP32 bounds",
+    "conventions": "NB2 variance mu+alpha*mu^2; mean-one L; zero positional log gamma; fixed weighted dataset log gamma mean zero; quality_rank_score lower is better; primary inverse score power one; no shared-s head; product normalization only in the normalized_* (v1 count-scale) arms",
+    "inputs": [
+      "Two-library eight-position model fixtures, seeded 42",
+      "Four-position paired raw-count QC fixtures; held-out counts altered adversarially",
+      "Three transcript folds with 17-position sequences and an all-zero library",
+      "Seven arms x five capture panels x three exposures, with 75 neural and 30 pooling tasks",
+      "Existing v1 centering, saved-TASEP generator, pooling and quality-score regression fixtures"
+    ],
+    "bounds": {
+      "tests": 69,
+      "model_libraries": 2,
+      "model_positions": 8,
+      "qc_positions": 4,
+      "raw_replicas": 2,
+      "nonuniform_centering_absolute_tolerance": 0.0000002,
+      "plan_tasks": 75,
+      "training_seeds": 1,
+      "exposures": [0.25, 2.0, 20.0]
+    },
+    "non_claims": [
+      "Passing finite fixtures do not prove biological identification, K recovery, full-cohort optimization convergence or bias realism.",
+      "Synthetic observable QC cannot recreate read-mapping, frame, UTR or footprint-length measurements.",
+      "Source count/feature truth is used only for generator regression and final evaluation, not operational quality weights.",
+      "The declared input hashes are a reviewed critical-file set, not a mechanically inferred complete Python dependency closure."
+    ]
+  },
+  "execution_artifacts": [
+    "Tests/test_ribounmix.py",
+    "Tests/test_ribounmix_quality.py",
+    "Tests/test_gamma_centering.py",
+    "Tests/test_synthetic_tasep_capture_bias.py",
+    "Tests/test_synthetic_tasep_capture_pooling.py",
+    "Tests/test_quality_selection_experiments.py",
+    "Models/RiboUnmix/RiboUnmix.py",
+    "Models/RiboUnmixLightningModule.py",
+    "Utils/ribounmix_quality.py",
+    "Utils/ribounmix_tasep_data.py",
+    "Utils/quality_selection_experiments.py",
+    "analyses/analyze_ribounmix_tasep_quality.py",
+    "run_ribounmix_tasep_quality.py",
+    "config/experiment_designs/ribounmix_tasep_quality_score.yaml",
+    "config/config_ribounmix_tasep.yaml"
+  ],
+  "software": [
+    {"name": "Python", "version": "3.12.3"},
+    {"name": "PyTorch", "version": "2.10.0+cu128"},
+    {"name": "Lightning", "version": "2.6.1"},
+    {"name": "NumPy", "version": "2.4.3"},
+    {"name": "SciPy", "version": "1.17.1"},
+    {"name": "PyArrow", "version": "23.0.1"}
+  ],
+  "randomness": {"used": true, "generator": "PyTorch CPU and NumPy default_rng in fixed fixtures", "seed": 42}
+}

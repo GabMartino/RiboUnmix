@@ -76,3 +76,23 @@ run_log_GPU*.txt
 /main_ribo_queueing_multi_dataset.slurm
 /gamma_centering_fixed_reference_implementation_report.md
 /download_remote_synthetic_results_parallel.sh
+
+# Generated datasets, experiment results, logs, bundles, and compiled binaries
+/Datasets/Synthetic_realistic_tasep_capture_data/
+/Datasets/Synthetic_realistic_tasep_capture_replica_imbalance_data/
+/Datasets/.Synthetic_*.prepare.lock
+/Datasets/.Synthetic_*.preparing-*/
+/results_competitors/
+/results_hek293_icml/
+/slurm_logs/
+/lumi_paper_export/
+/lumi_paper_export.tar.gz
+*.so
+
+# Manuscripts, internal docs, figures, and local assistant rules (double-blind safety)
+/ICML_draft/
+/ICLR_draft/
+/Docs/
+/figures/
+/GEMINI.md
+/.agents/

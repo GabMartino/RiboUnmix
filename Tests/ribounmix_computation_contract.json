@@ -1,0 +1,64 @@
+{
+  "claim_id": "RIBOUNMIX_V2_IMPLEMENTATION_CONTRACTS",
+  "mathematics": {
+    "assertion_tested": "The finite v2 fixtures satisfy the NB2 amplitude stationarity, shape/dispersion envelope-gradient, shared-support, centering, matched-baseline and count-isolation contracts, with legacy fixed-reference behavior preserved.",
+    "coefficient_domain": "IEEE floating-point real arithmetic: FP64 solver/finite differences and FP32 model fixtures",
+    "conventions": "NB2 variance mu + alpha*mu^2; mean-one biological shape; zero positional log effects; fixed-reference log centering; amplitude shared by two count replicas; normalization and scoring on the same support",
+    "inputs": [
+      "Explicit four-position amplitude fixture, two replicas, alpha=0.1, with masked padding/absent-replica and all-zero variants",
+      "Eight-position two-library sequence fixtures with two biological and two technical features, seed-42 network initialization",
+      "The default 40-fit v2 design and existing legacy centering fixtures"
+    ],
+    "bounds": {
+      "test_cases": 30,
+      "v2_test_cases": 18,
+      "legacy_test_cases": 12,
+      "amplitude_positions": 4,
+      "model_positions": 8,
+      "model_libraries": 2,
+      "count_replicas": 2,
+      "independent_optimum_absolute_tolerance": 0.000001,
+      "finite_difference_step": 0.00001,
+      "gradient_absolute_tolerance": 0.000002,
+      "centering_absolute_tolerance": 0.0000001
+    },
+    "non_claims": [
+      "Passing fixtures are not a proof for every count profile or every neural-network parameter.",
+      "These tests do not demonstrate scientific K recovery, realistic technical-bias calibration, or full-cohort training convergence.",
+      "The explicit overlap fixture demonstrates non-identification, not an optimization failure."
+    ]
+  },
+  "execution_artifacts": [
+    "Tests/test_ribounmix.py",
+    "Tests/test_gamma_centering.py",
+    "Models/RiboUnmix/__init__.py",
+    "Models/RiboUnmix/RiboUnmix.py",
+    "Models/RiboUnmix/amplitude.py",
+    "Models/RiboUnmixLightningModule.py",
+    "Utils/ribounmix_data.py",
+    "analyses/analyze_ribounmix.py",
+    "run_ribounmix_experiments.py",
+    "config/config_ribounmix_tasep.yaml",
+    "config/experiment_designs/ribounmix_experiments.yaml",
+    "config/config_ribounmix_synthetic.yaml",
+    "Datasets/Synthetic_capture_data/design.yaml",
+    "Models/RiboUnmix/SharedProfileModel.py",
+    "Models/RiboUnmix/DatasetBiasSubmodel.py",
+    "Models/RiboUnmix/submodels/DatasetLogSigmaHead.py",
+    "Models/RiboUnmix/submodels/DatasetMultiplicativeAllocationBiasHead.py",
+    "Models/utils/stable_numerics.py",
+    "Utils/synthetic_capture_features.py",
+    "run_synthetic_capture_bias.py",
+    "run_synthetic_capture_experiments.py",
+    "main_ribounmix_multidataset.py"
+  ],
+  "software": [
+    {"name": "Python", "version": "3.12.3"},
+    {"name": "PyTorch", "version": "2.10.0+cu128"},
+    {"name": "Lightning", "version": "2.6.1"},
+    {"name": "NumPy", "version": "2.4.3"},
+    {"name": "SciPy", "version": "1.17.1"},
+    {"name": "PyArrow", "version": "23.0.1"}
+  ],
+  "randomness": {"used": true, "generator": "PyTorch CPU default generator; NumPy default_rng for bootstrap", "seed": 42}
+}

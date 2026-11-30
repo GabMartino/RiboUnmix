@@ -1,0 +1,22 @@
+{
+  "claim_id": "SYNTHETIC_TASEP_CAPTURE_IMPLEMENTATION_V1",
+  "mathematics": {
+    "assertion_tested": "The finite unit fixtures use distinct saved TASEP replica signals, retain constant capture loss in NB2 generating means, preserve raw occupancy or apply only the explicitly selected pre-capture scaling, and reproduce counts under subsetting and serialization.",
+    "coefficient_domain": "Float64 oracle arithmetic and NumPy PCG64 NB2 integer draws; float64 Parquet storage preserves fractional replica consensus.",
+    "conventions": "mu[r,i] = exposure * replica_exposure[r] * q[r,i] * capture[i]. No normalization after capture. K is reference only. Seeds and tolerances are explicit in the pinned tests; tests include count seeds 42 and 43 and the historical coefficient seed 20260930.",
+    "inputs": ["Two-position and short synthetic-profile invariants", "Four-transcript TASEP/capture fixtures", "Historical capture-generator regression fixtures"],
+    "bounds": {"new_tests": 8, "historical_tests": 6, "distribution_draws_per_mean": 150000, "distribution_means": [2, 8], "dispersion": 0.1, "toy_transcripts": 4},
+    "non_claims": ["Not a proof of biological identifiability or neural recovery.", "Does not validate TASEP simulator physics or regenerate its trajectories.", "Constructed capture coefficients are not empirical efficiencies."]
+  },
+  "execution_artifacts": [
+    "Tests/test_synthetic_tasep_capture_bias.py", "Tests/test_synthetic_capture_bias.py",
+    "run_synthetic_tasep_capture_bias.py", "run_synthetic_capture_bias.py",
+    "Utils/synthetic_capture_features.py", "config/experiment_designs/synthetic_capture_bias.yaml"
+  ],
+  "software": [
+    {"name": "Python", "version": "3.12.3"}, {"name": "NumPy", "version": "2.4.3"},
+    {"name": "PyArrow", "version": "23.0.1"}, {"name": "SciPy", "version": "1.17.1"},
+    {"name": "PyYAML", "version": "6.0.3"}
+  ],
+  "randomness": {"used": true, "generator": "NumPy PCG64 with explicit deterministic addresses", "seed": 42}
+}

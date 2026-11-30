@@ -1,0 +1,28 @@
+{
+  "claim_id": "SYNTHETIC_TASEP_CAPTURE_SAVED_COLLECTION_V1",
+  "mathematics": {
+    "assertion_tested": "Verify all generated artifact hashes and row counts; check the biological export across the full generated cohort; independently reproduce NB2 count draws for the first 100 exported transcripts across all 17 datasets and three exposure levels using E*e_r*q_r*c without product normalization.",
+    "coefficient_domain": "Float64 biological and capture arrays, NumPy PCG64 NB2 integer sampling; numerical PCC summaries on the common complete-fragment domain.",
+    "conventions": "K remains the saved kinetic reference. q_r is mean-one TASEP occupancy before capture in the default collection. Consensus is the exact arithmetic average of the two different biological/count replicas. A first-100-ID replay is bounded evidence, not full-cohort count replay.",
+    "inputs": ["Saved TASEP replicas and K", "Saved four capture mechanisms and coefficients", "Generated TASEP capture manifest and Parquet collection"],
+    "bounds": {"generated_transcripts": 19290, "replay_transcripts": 100, "count_tables": 51, "count_replicas": 2, "incoming_exposures": [0.25, 2.0, 20.0]},
+    "non_claims": ["No new TASEP simulation or independent validation of original kinetic/traffic generation.", "No claim of model recovery or biological identifiability.", "Capture settings are constructed, not empirical protocol calibration.", "Hashes authenticate generated files but do not establish scientific correctness by themselves."]
+  },
+  "execution_artifacts": [
+    "analyses/audit_synthetic_tasep_capture_data.py", "analyses/analyze_synthetic_capture_pooling.py",
+    "run_synthetic_tasep_capture_bias.py", "run_synthetic_capture_bias.py",
+    "Utils/synthetic_capture_features.py",
+    "Datasets/Synthetic_tasep_capture_data/manifest.json",
+    "Datasets/Synthetic_tasep_capture_data/design.yaml",
+    "Datasets/Synthetic_capture_data/design.yaml",
+    "Datasets/Synthetic_capture_data/bias_profile/coefficients.json",
+    "Datasets/Synthetic_data/artificial_ground_truth_tasep_occupancy_replicates.parquet",
+    "Datasets/Synthetic_data/artificial_ground_truth_kinetics_target_mean_one.parquet",
+    "Datasets/data/sequence/MANE.selection.cds_codons.parquet"
+  ],
+  "software": [
+    {"name": "Python", "version": "3.12.3"}, {"name": "NumPy", "version": "2.4.3"},
+    {"name": "PyArrow", "version": "23.0.1"}, {"name": "SciPy", "version": "1.17.1"}
+  ],
+  "randomness": {"used": true, "generator": "NumPy PCG64 replay with stable SHA-256 addresses", "seed": 42}
+}
