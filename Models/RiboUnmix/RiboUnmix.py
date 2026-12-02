@@ -142,9 +142,9 @@ class RiboUnmix(nn.Module):
             raise ValueError("RiboUnmix learned corrections require deterministic fixed_reference centering")
 
         self.reference_gauge = str(decoder_cfg.get("reference_gauge", "power_mean"))
-        if self.reference_gauge not in {"arithmetic", "power_mean", "geometric"}:
+        if self.reference_gauge not in {"arithmetic", "power_mean", "geometric", "ungauged"}:
             raise ValueError(
-                "Unknown RiboUnmix reference_gauge; expected 'power_mean', 'arithmetic', or 'geometric'"
+                "Unknown RiboUnmix reference_gauge; expected 'power_mean', 'arithmetic', 'geometric', or 'ungauged'"
             )
         default_tau = 1.0 if self.reference_gauge == "arithmetic" else 2.0
         self.reference_power_tau = float(decoder_cfg.get("reference_power_tau", default_tau))
@@ -1140,7 +1140,23 @@ class RiboUnmix(nn.Module):
         delta = torch.zeros_like(log_L)
         centered_logit = torch.zeros_like(log_L)
         if self.correction_mode == "learned":
-            if self.reference_gauge in {"arithmetic", "power_mean"}:
+            if self.reference_gauge == "ungauged":
+                # Diagnostic NB2-loss ungauged trunk control: keeps identical dual-branch
+                # architecture, NB2 loss, and shape orthogonalization, but omits all
+                # cross-dataset gauge centering c_{t,i} (retaining only invisible
+                # per-transcript log mean zero).
+                if self.relative_architecture == "linear_features":
+                    if technical_features is None:
+                        raise ValueError("Linear correction requires technical_features")
+                    tf = technical_features.float()
+                    raw_req = (tf * self.relative_linear(id_datasets).float()[:, None, :]).sum(-1)
+                    tilde_req = torch.where(sequence_mask, raw_req - masked_mean(raw_req, domain), 0.0)
+                else:
+                    raw = bias["gamma_raw"].float() + float(self.gamma_log_init)
+                    tilde_req = torch.where(sequence_mask, raw - masked_mean(raw, domain), 0.0)
+                delta = tilde_req
+                centered_logit = tilde_req
+            elif self.reference_gauge in {"arithmetic", "power_mean"}:
                 if self.relative_architecture == "linear_features":
                     if technical_features is None:
                         raise ValueError("Linear correction requires technical_features")

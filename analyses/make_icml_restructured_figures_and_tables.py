@@ -640,9 +640,9 @@ def build_latex_tables() -> None:
         r"\toprule",
         r"Estimator & Seq. & Panel & Test $\mathbf Y$ & Purpose \\",
         r"\midrule",
-        r"Native $\mathbf L_t$ & Yes & $\boldsymbol\pi$ & No & Shared consensus on $\mathcal R$. \\",
-        r"Step~1 $\mathbf L'_t$ & Yes & $\boldsymbol\pi'$ & No & Down-weights noisy $\boldsymbol\gamma_{t,d}$. \\",
-        r"Step~2 $\hat{\mathbf K}_t$ & Yes & $\boldsymbol\pi'$ & Yes & Count-assisted fusion (\emph{+post}). \\",
+        r"Native $\mathbf L_t$ & Yes & $\boldsymbol\pi$ & No & Shared consensus ($\pi$ equal or QC). \\",
+        r"Step~1 $\mathbf L'_t$ & Yes & $\boldsymbol\pi'$ & No & Reweights $\pi$ eq.\ via $\hat v_d^{-1}$. \\",
+        r"Step~2 $\hat{\mathbf K}_t$ & Yes & $\boldsymbol\pi'$ & Yes & NB2-MAP on Step~1 $(\mathbf L'_t,\boldsymbol\gamma'_{t,d})$. \\",
         r"\bottomrule",
         r"\end{tabularx}",
         "",
@@ -665,31 +665,42 @@ def build_latex_tables() -> None:
         ("mix", "P1", 1.0), ("mix", "P4", 1.0), ("mix", "All-16", 1.0),
         ("imb", "All-16", 2.0),
     ]
-    t2_methods = [
-        ("HEADER", r"\emph{Count pooling (requires panel test counts $\bar{\mathbf Y}_{t,1:D}$)}", ""),
-        ("average", "avg", r"$\bar{\mathbf Y}$ only"),
-        ("weighted-average", "wavg", r"$\bar{\mathbf Y}$; train QC"),
-        ("shape-average", "savg", r"$\bar{\mathbf Y}$ only"),
-        ("HEADER", r"\emph{Count-free sequence prediction ($\mathbf X_t$ only; zero test counts, Setting A)}", ""),
-        (r"$\gamma{=}1$ ($\mathbf X_t$)", "unity", r"$\mathbf X_t$ (no $\boldsymbol\gamma$)"),
-        (r"\textbf{RiboUnmix ($\pi$ QC)}", "ru_qc", r"\textbf{$\mathbf X_t$; train QC}"),
-        (r"\textbf{RiboUnmix ($\pi$ equal, $\mathbf L_t$)}", "ru_eq", r"\textbf{$\mathbf X_t$ (no QC/$E_d$)}"),
-        (r"\textbf{RiboUnmix (Step 1, $\mathbf L'_t$)}", "ru_s1", r"\textbf{$\mathbf X_t$ (no QC/$E_d$)}"),
-        ("HEADER", r"\emph{Count-assisted estimation ($\mathbf X_t$ and panel test counts $\bar{\mathbf Y}_{t,1:D}$; Setting B)}", ""),
-        (r"$\gamma{=}1$+post", "unity_post", r"$\mathbf X_t,\bar{\mathbf Y}$ (no $\boldsymbol\gamma$)"),
-        (r"\textbf{RiboUnmix+post (Step 2)}", "ru_eq_post", r"\textbf{$\mathbf X_t,\bar{\mathbf Y}$ (no QC/$E_d$)}"),
+    t2_blocks = [
+        (
+            r"\emph{Count pooling baselines (requires panel test counts $\bar{\mathbf Y}_{t,1:D}$)}",
+            [
+                ("average", "avg", r"$\bar{\mathbf Y}$ only", ""),
+                ("weighted-average", "wavg", r"$\bar{\mathbf Y}$; train QC", ""),
+                ("shape-average", "savg", r"$\bar{\mathbf Y}$ only", ""),
+            ],
+            False,
+        ),
+        (
+            r"\emph{Setting A: Count-free sequence prediction ($\mathbf X_t$ only; zero test counts)}",
+            [
+                (r"$\gamma{=}1$ ($\mathbf X_t$)", "unity", r"$\mathbf X_t$ (no $\boldsymbol\gamma$)", ""),
+                (r"\textbf{RiboUnmix ($\pi$ QC, $\mathbf L_t$)}", "ru_qc", r"\textbf{$\mathbf X_t$; train QC}", ""),
+                (r"\textbf{RiboUnmix ($\pi$ equal, $\mathbf L_t$)}", "ru_eq", r"\textbf{$\mathbf X_t$ (no QC/$E_d$)}", ""),
+                (r"\textbf{RiboUnmix (Step 1, $\mathbf L'_t$)}", "ru_s1", r"\textbf{$\mathbf X_t$; $\pi$ eq.$\to$S1}", r"\rowcolor{rowS1} "),
+            ],
+            True,
+        ),
+        (
+            r"\emph{Setting B: Count-assisted estimation ($\mathbf X_t$ and panel test counts $\bar{\mathbf Y}_{t,1:D}$)}",
+            [
+                (r"$\gamma{=}1$+post", "unity_post", r"$\mathbf X_t,\bar{\mathbf Y}$ (no $\boldsymbol\gamma$)", ""),
+                (r"\textbf{RiboUnmix+post (Step 2)}", "ru_eq_post", r"\textbf{$\mathbf X_t,\bar{\mathbf Y}$; S1$\to$S2}", r"\rowcolor{rowS2} "),
+            ],
+            True,
+        ),
     ]
-    all_real_m = [x for x in t2_methods if x[0] != "HEADER"]
     t2_vals: dict[tuple[str, int], tuple[float, float]] = {}
     for j, (kind, pan, dep) in enumerate(t2_cols):
         src = ro_k if kind == "bal" else (rm_k if kind == "mix" else ri_k)
-        for _, m, _ in all_real_m:
-            row = src.loc[(pan, dep, m)]
-            t2_vals[(m, j)] = (float(row["mean_pcc"]), float(row["ci_half"]))
-
-    best_t2 = {}
-    for j in range(len(t2_cols)):
-        best_t2[j] = max([(i, *t2_vals[(m, j)]) for i, (_, m, _) in enumerate(all_real_m)], key=lambda x: x[1])
+        for _, rows_b, _ in t2_blocks:
+            for _, m, _, _ in rows_b:
+                row = src.loc[(pan, dep, m)]
+                t2_vals[(m, j)] = (float(row["mean_pcc"]), float(row["ci_half"]))
 
     t2_lines = [
         r"\resizebox{\textwidth}{!}{%",
@@ -700,28 +711,47 @@ def build_latex_tables() -> None:
         r"Method & Inputs \& prior & $E{=}.25$ & $E{=}20$ & $E{=}.25$ & $E{=}20$ & $E{=}.25$ & $E{=}2$ & $E{=}20$ & Mix-P1 & Mix-P4 & Mix-16 & All-16 ($E{=}2$) \\",
         r"\midrule",
     ]
-    real_idx = 0
-    for lbl, m, prior in t2_methods:
-        if lbl == "HEADER":
-            if real_idx > 0:
-                t2_lines.append(r"\cmidrule(l){1-13}")
-            t2_lines.append(rf"\multicolumn{{13}}{{@{{}}l}}{{{m}}} \\")
-            continue
-        cells = []
-        for j in range(len(t2_cols)):
-            mv, cv = t2_vals[(m, j)]
-            bi, bm, bc = best_t2[j]
-            is_b = (real_idx == bi)
-            ov = (not is_b) and (mv + cv >= bm - bc)
-            star = r"$^\ast$" if (m == "ru_eq" and j == 10) else ""
-            cells.append(fmt_cell(mv, cv, is_best=is_b, overlaps_best=ov, star=star))
-        t2_lines.append(f"{lbl} & {prior} & " + " & ".join(cells) + r" \\")
-        real_idx += 1
+    def fmt_compact_cell(val: float, *, is_best: bool = False, overlaps_best: bool = False, star: str = "") -> str:
+        s = f"{val:.3f}"
+        if s.startswith("0."):
+            s = s[1:]
+        elif s.startswith("-0."):
+            s = "-" + s[2:]
+        if is_best:
+            return rf"$\underline{{\mathbf{{{s}}}}}${star}"
+        if overlaps_best:
+            return rf"$\mathbf{{{s}}}${star}"
+        return rf"${s}${star}"
+
+    for b_idx, (hdr, rows_b, do_hl) in enumerate(t2_blocks):
+        if b_idx > 0:
+            t2_lines.append(r"\cmidrule(l){1-13}")
+        t2_lines.append(rf"\multicolumn{{13}}{{@{{}}l}}{{{hdr}}} \\")
+        best_b = {}
+        if do_hl:
+            for j in range(len(t2_cols)):
+                best_b[j] = max([(i, *t2_vals[(m, j)]) for i, (_, m, _, _) in enumerate(rows_b)], key=lambda x: x[1])
+        for i, (lbl, m, prior, row_prefix) in enumerate(rows_b):
+            cells = []
+            for j in range(len(t2_cols)):
+                mv, cv = t2_vals[(m, j)]
+                if do_hl:
+                    bi, bm, bc = best_b[j]
+                    is_b = (i == bi)
+                    ov = (not is_b) and (mv + cv >= bm - bc)
+                else:
+                    is_b = False
+                    ov = False
+                star = r"$^\ast$" if (m in ("ru_eq", "ru_s1", "ru_eq_post") and j == 10) else ""
+                cells.append(fmt_compact_cell(mv, is_best=is_b, overlaps_best=ov, star=star))
+            t2_lines.append(f"{row_prefix}{lbl} & {prior} & " + " & ".join(cells) + r" \\")
     t2_lines.extend([r"\bottomrule", r"\end{tabular}%", r"}", ""])
     (TAB_SYN / "recovery_combined_main.tex").write_text("\n".join(t2_lines))
 
     # Table 4: Competitors side-by-side Total PCC(K_t) AND Codon-Demeaned Contextual PCC_ctx(K_t)
-    # Explicitly separates restricted codon tables from unconstrained contextual neural encoders!
+    # Settings A and B come first with clear RiboUnmix row highlighting and explicit cell condition
+    # markers (^dagger for oracle E_d on Mix-16; ^circ for Choros exact P1 30-nt motif match);
+    # non-contextual codon tables sit below as muted diagnostic controls.
     c9 = pd.read_csv(DATA_DIR / "competitors_core9_mean_ci.csv")
     tot_k = c9[c9["metric"] == "pcc_L_K"].set_index(["campaign", "panel", "depth", "method"])
     ctx_k = c9[c9["metric"] == "pcc_ctx_K"].set_index(["campaign", "panel", "depth", "method"])
@@ -734,69 +764,91 @@ def build_latex_tables() -> None:
         ("balanced", "all_sixteen", 2.0),
         ("mixed_depth", "all_sixteen", 1.0),
     ]
-    restricted_block = [
-        (r"Codon-BatchGLM-seq (1-codon)", r"$\mathbf X_t$; 1-codon only", "codon_combat_seq", r"$^\star$"),
-        (r"Choros-EPA (3-codon)", r"$\mathbf X_t$; 3-cod.+30-nt", "choros_epa_seq", ""),
-    ]
+    oracle_ed_methods = {"riboformer_seqonly", "riboformer_pool"}
+    p1_exact_motif_methods = {"choros_pool_equal"}
+
     neural_seq_block = [
-        (r"Riboclette-ens", r"$\mathbf X_t$; avg.\ $D$ heads", "riboclette_ens_yield", ""),
-        (r"Riboformer-seq$^\dagger$", r"$\mathbf X_t$ + \emph{oracle $E_d$}", "riboformer_seqonly", ""),
-        (r"Uncorrected BiGRU ($\gamma{=}1$)", r"$\mathbf X_t$ (no $\boldsymbol\gamma$)", "gamma=1", ""),
-        (r"\textbf{RiboUnmix (Step 1, $\mathbf L'_t$)}", r"\textbf{$\mathbf X_t$ (no $E_d$/motifs)}", "ru_s1", ""),
+        (r"Riboclette-ens", r"$\mathbf X_t$; ungauged $D$-head avg.", "riboclette_ens_yield", "", ""),
+        (r"Riboformer-seq$^\dagger$", r"$\mathbf X_t$; oracle $E_d$ on Mix", "riboformer_seqonly", "", ""),
+        (r"Uncorrected BiGRU ($\gamma{=}1$)", r"$\mathbf X_t$; no $\boldsymbol\gamma$ (single head)", "gamma=1", "", ""),
+        (r"\textbf{RiboUnmix (Step 1, $\mathbf L'_t$)}", r"\textbf{$\mathbf X_t$; $\pi$ eq.$\to$S1 (no $E_d$/QC)}", "ru_s1", "", r"\rowcolor{rowS1} "),
     ]
     cnt_block = [
-        (r"Count \emph{average}", r"$\bar{\mathbf Y}$ only", "pool", ""),
-        (r"Codon-BatchGLM", r"$\bar{\mathbf Y}$; 1-cod.\ GLM", "codon_combat_pool", ""),
-        (r"Choros", r"$\bar{\mathbf Y}$; 30-nt GLM", "choros_pool_equal", ""),
-        (r"Riboformer-avg$^\dagger$", r"$\mathbf X_t,\bar{\mathbf Y}$ + \emph{oracle $E_d$}", "riboformer_pool", ""),
-        (r"\textbf{RiboUnmix+post (Step 2)}", r"\textbf{$\mathbf X_t,\bar{\mathbf Y}$ (no $E_d$/motifs)}", "ru_eq_post", ""),
+        (r"Count \emph{average}", r"$\bar{\mathbf Y}$ only", "pool", "", ""),
+        (r"Codon-BatchGLM", r"$\bar{\mathbf Y}$; 1-cod.\ GLM", "codon_combat_pool", "", ""),
+        (r"Choros", r"$\bar{\mathbf Y}$; 30-nt GLM (matches P1$^\circ$)", "choros_pool_equal", "", ""),
+        (r"Riboformer-avg$^\dagger$", r"$\mathbf X_t,\bar{\mathbf Y}$; oracle $E_d$ on Mix", "riboformer_pool", "", ""),
+        (r"\textbf{RiboUnmix+post (Step 2)}", r"\textbf{$\mathbf X_t,\bar{\mathbf Y}$; S1$\to$S2 (no $E_d$/QC)}", "ru_eq_post", "", r"\rowcolor{rowS2} "),
+    ]
+    restricted_block = [
+        (r"\textcolor{black!58}{Codon-BatchGLM-seq (1-cod.)}", r"\textcolor{black!58}{$\mathbf X_t$; 1-codon table only}", "codon_combat_seq", r"$^\star$", r"\rowcolor{rowDiag} "),
+        (r"\textcolor{black!58}{Choros-EPA (3-cod.)}", r"\textcolor{black!58}{$\mathbf X_t$; 3-cod.\ + 30-nt GLM}", "choros_epa_seq", "", r"\rowcolor{rowDiag} "),
     ]
 
-    def build_dual_vals(block: list[tuple[str, str, str, str]], highlight: bool = True) -> list[str]:
+    def build_dual_vals(
+        block: list[tuple[str, str, str, str, str]],
+        highlight: bool = True,
+        muted: bool = False,
+    ) -> list[str]:
         vals_tot, vals_ctx = {}, {}
         for j, reg in enumerate(c_regimes):
-            for _, _, m, _ in block:
+            for _, _, m, _, _ in block:
                 rt = tot_k.loc[(*reg, m)]
                 rc = ctx_k.loc[(*reg, m)]
                 vals_tot[(m, j)] = (float(rt["mean"]), float(rt["ci_half"]))
                 vals_ctx[(m, j)] = (float(rc["mean"]), float(rc["ci_half"]))
-        best_tot = {j: max([(i, *vals_tot[(m, j)]) for i, (_, _, m, _) in enumerate(block)], key=lambda x: x[1]) for j in range(len(c_regimes))}
-        best_ctx = {j: max([(i, *vals_ctx[(m, j)]) for i, (_, _, m, _) in enumerate(block)], key=lambda x: x[1]) for j in range(len(c_regimes))}
+
+        # Restrict block-best underlining on mixed_depth columns to E_d-free methods
+        best_tot, best_ctx = {}, {}
+        for j, (camp, _pan, _dep) in enumerate(c_regimes):
+            elig = [
+                i for i, (_, _, m, _, _) in enumerate(block)
+                if not (camp == "mixed_depth" and m in oracle_ed_methods)
+            ]
+            best_tot[j] = max([(i, *vals_tot[(block[i][2], j)]) for i in elig], key=lambda x: x[1])
+            best_ctx[j] = max([(i, *vals_ctx[(block[i][2], j)]) for i in elig], key=lambda x: x[1])
+
         rows_out = []
-        for i, (lbl, prior, m, star_ctx) in enumerate(block):
+        for i, (lbl, prior, m, star_ctx, row_prefix) in enumerate(block):
             cells = []
-            for j in range(len(c_regimes)):
+            for j, (camp, pan, _dep) in enumerate(c_regimes):
                 mv, cv = vals_tot[(m, j)]
+                is_oracle = (camp == "mixed_depth" and m in oracle_ed_methods)
                 bi, bm, bc = best_tot[j]
-                is_b = highlight and (i == bi)
-                ov = highlight and (i != bi and mv + cv >= bm - bc)
-                cells.append(fmt_cell(mv, cv, is_best=is_b, overlaps_best=ov))
-            for j in range(len(c_regimes)):
+                is_b = highlight and (not is_oracle) and (i == bi)
+                ov = highlight and (not is_oracle) and (i != bi and mv + cv >= bm - bc)
+                mk = r"$^\dagger$" if is_oracle else (r"$^\circ$" if (pan == "proposal1_end_motifs" and m in p1_exact_motif_methods) else "")
+                cell = fmt_compact_cell(mv, is_best=is_b, overlaps_best=ov, star=mk)
+                cells.append(rf"\textcolor{{black!58}}{{{cell}}}" if muted else cell)
+            for j, (camp, pan, _dep) in enumerate(c_regimes):
                 mv, cv = vals_ctx[(m, j)]
+                is_oracle = (camp == "mixed_depth" and m in oracle_ed_methods)
                 bi, bm, bc = best_ctx[j]
-                is_b = highlight and (i == bi)
-                ov = highlight and (i != bi and mv + cv >= bm - bc)
-                cells.append(fmt_cell(mv, cv, is_best=is_b, overlaps_best=ov, star=star_ctx))
-            rows_out.append(f"{lbl} & {prior} & " + " & ".join(cells) + r" \\")
+                is_b = highlight and (not is_oracle) and (i == bi)
+                ov = highlight and (not is_oracle) and (i != bi and mv + cv >= bm - bc)
+                mk = star_ctx or (r"$^\dagger$" if is_oracle else (r"$^\circ$" if (pan == "proposal1_end_motifs" and m in p1_exact_motif_methods) else ""))
+                cell = fmt_compact_cell(mv, is_best=is_b, overlaps_best=ov, star=mk)
+                cells.append(rf"\textcolor{{black!58}}{{{cell}}}" if muted else cell)
+            rows_out.append(f"{row_prefix}{lbl} & {prior} & " + " & ".join(cells) + r" \\")
         return rows_out
 
     t3_lines = [
         r"\resizebox{\textwidth}{!}{%",
-        r"\begin{tabular}{@{}l l cccccc @{\hspace{7pt}} cccccc@{}}",
+        r"\begin{tabular}{@{}l l cccccc @{\hspace{8pt}} cccccc@{}}",
         r"\toprule",
         r" & & \multicolumn{6}{c}{\textbf{Total $\mathrm{PCC}(\hat{\mathbf v}_t,\mathbf K_t)$} ($83.1\%$ 1-codon identity var.)} & \multicolumn{6}{c}{\textbf{Codon-demeaned $\mathrm{PCC}_{\mathrm{ctx}}(\hat{\mathbf v}_t,\mathbf K_t)$} ($4.2\%$ multi-codon context var.)} \\",
         r"\cmidrule(lr){3-8}\cmidrule(l){9-14}",
         r" & & P1 & P1 & P3 & P4 & All-16 & Mix-16 & P1 & P1 & P3 & P4 & All-16 & Mix-16 \\",
         r"Method & Inputs \& prior & $E{=}.25$ & $E{=}20$ & $E{=}20$ & $E{=}20$ & $E{=}2$ & 1/2/1 & $E{=}.25$ & $E{=}20$ & $E{=}20$ & $E{=}20$ & $E{=}2$ & 1/2/1 \\",
         r"\midrule",
-        r"\multicolumn{14}{@{}l}{\emph{Restricted-receptive-field codon tables ($\mathbf X_t$ only; blind to $\pm 15$\,nt distal capture bias)}} \\",
-        *build_dual_vals(restricted_block, highlight=False),
-        r"\cmidrule(l){1-14}",
         r"\multicolumn{14}{@{}l}{\emph{Setting A: Unconstrained contextual sequence-only encoders (same biased $D$-library train; test input $\mathbf X_t$ only)}} \\",
         *build_dual_vals(neural_seq_block, highlight=True),
         r"\cmidrule(l){1-14}",
         r"\multicolumn{14}{@{}l}{\emph{Setting B: Count-using debiasing, translation, and fusion (same test input $(\mathbf X_t,\bar{\mathbf Y}_{t,1:D})$ across $D$ libraries)}} \\",
         *build_dual_vals(cnt_block, highlight=True),
+        r"\cmidrule(l){1-14}",
+        r"\multicolumn{14}{@{}l}{\textcolor{black!58}{\emph{Diagnostic non-contextual codon tables ($\mathbf X_t$ only; blind to $\pm 15$\,nt distal bias; score $.000^\star$ on context and fail on real R3/R4)}}} \\",
+        *build_dual_vals(restricted_block, highlight=False, muted=True),
         r"\bottomrule",
         r"\end{tabular}%",
         r"}",

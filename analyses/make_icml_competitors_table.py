@@ -109,32 +109,32 @@ ALL_TABLE_COLUMNS = [col for _, cols in (PART_A_GROUPS + PART_B_GROUPS) for col 
 CORE9_COLUMNS = ALL_TABLE_COLUMNS
 
 SCOPE_A_CONTEXTUAL_ROWS = [
-    ("ru_s1", r"\textbf{RiboUnmix (Step 1, $\mathbf L'_t$)} (ours)", r"\textbf{$\mathbf X_t$ only (no $E_d$, motifs, QC)}"),
+    ("ru_s1", r"\textbf{RiboUnmix (Step 1, $\mathbf L'_t$)} (ours)", r"\textbf{$\mathbf X_t$; $\pi$ eq.$\to$S1 (no $E_d$/QC)}"),
     ("ru_eq", r"\textbf{RiboUnmix ($\pi$ equal, $\mathbf L_t$)} (ours)", r"\textbf{$\mathbf X_t$ only (no $E_d$, motifs, QC)}"),
-    ("ru_qc", r"\textbf{RiboUnmix ($\pi$ QC)} (ours)", r"\textbf{$\mathbf X_t$ only; train QC $\boldsymbol\pi$ (no $E_d$)}"),
+    ("ru_qc", r"\textbf{RiboUnmix ($\pi$ QC, $\mathbf L_t$)} (ours)", r"\textbf{$\mathbf X_t$ only; train QC $\boldsymbol\pi$ (no $E_d$)}"),
     ("gamma=1", r"Uncorrected BiGRU ($\gamma{=}1$)", r"$\mathbf X_t$ only (no $\boldsymbol\gamma_{t,d}$)"),
     ("riboclette_ens_yield", r"Riboclette-ens \citep{nallapareddy2025conditional}", r"$\mathbf X_t$ only; avg.\ $D$ ungauged heads"),
-    ("riboformer_seqonly", r"Riboformer-seq$^\dagger$ \citep{shao2024riboformer}", r"$\mathbf X_t$ only; \emph{oracle $E_d$} train target"),
+    ("riboformer_seqonly", r"Riboformer-seq$^\dagger$ \citep{shao2024riboformer}", r"$\mathbf X_t$ only; +$E_d$ on Mix"),
 ]
 
 SCOPE_B_STANDALONE_ROWS = [
-    ("ru_eq_post", r"\textbf{RiboUnmix+post (Step 2)} (ours)", r"\textbf{$\mathbf X_t,\bar{\mathbf Y}$ (no $E_d$, motifs, QC)}"),
-    ("ru_qc_post", r"\textbf{RiboUnmix ($\pi$ QC)+post} (ours)", r"\textbf{$\mathbf X_t,\bar{\mathbf Y}$; train QC $\boldsymbol\pi$ (no $E_d$)}"),
+    ("ru_eq_post", r"\textbf{RiboUnmix+post (Step 2)} (ours)", r"\textbf{$\mathbf X_t,\bar{\mathbf Y}$; $\pi$ eq.$\to$S1$\to$S2 (no $E_d$/QC)}"),
+    ("ru_qc_post", r"\textbf{RiboUnmix ($\pi$ QC)+post} (ours)", r"\textbf{$\mathbf X_t,\bar{\mathbf Y}$; $\pi$ QC$\to$S1$\to$S2 (no $E_d$)}"),
     ("unity_post", r"$\gamma{=}1$+post", r"$\mathbf X_t,\bar{\mathbf Y}$ (no $\boldsymbol\gamma_{t,d}$) + NB2-MAP"),
     ("pool", r"Count \emph{average}", r"$\bar{\mathbf Y}$ only; raw count pool"),
     ("savg", r"Count \emph{shape-average}", r"$\bar{\mathbf Y}$ only; equal-wt.\ norm.\ pool"),
     ("choros_pool_equal", r"Choros-avg \citep{mok2023choros}", r"$\bar{\mathbf Y}$; 30-nt motif GLM"),
-    ("choros_pool_expnorm", r"Choros-avg (depth-norm.)$^\dagger$", r"$\bar{\mathbf Y}$; 30-nt GLM + \emph{oracle $E_d$}"),
+    ("choros_pool_expnorm", r"Choros-avg (depth-norm.)$^\dagger$", r"$\bar{\mathbf Y}$; 30-nt GLM (+$E_d$ on Mix)"),
     ("codon_combat_pool", r"Codon-BatchGLM-avg", r"$\bar{\mathbf Y}$; 1-codon batch GLM"),
     ("riboformer_anchor", r"Riboformer-anchor \citep{shao2024riboformer}", r"$\mathbf X_t,\bar{\mathbf Y}$; translate to QC anchor $d^*$"),
-    ("riboformer_pool", r"Riboformer-avg$^\dagger$", r"$\mathbf X_t,\bar{\mathbf Y}$; translate to \emph{oracle-$E_d$ avg.}"),
+    ("riboformer_pool", r"Riboformer-avg$^\dagger$", r"$\mathbf X_t,\bar{\mathbf Y}$; translate avg.\ (+$E_d$ on Mix)"),
 ]
 
 DIAGNOSTIC_HYBRID_ROWS = [
     ("riboclette_trunk", r"Riboclette-trunk$^\ddagger$", r"$\mathbf X_t$; ungauged internal trunk"),
     ("choros_epa_seq", r"Choros-EPA", r"$\mathbf X_t$; 3-codon table + 30-nt GLM"),
     ("codon_combat_seq", r"Codon-BatchGLM-seq$^\star$", r"$\mathbf X_t$; 1-codon table (0 context)"),
-    ("choros_to_bigru", r"Choros$\to$BiGRU$^\dagger$", r"$\mathbf X_t$; 30-nt GLM + \emph{oracle $E_d$} + BiGRU"),
+    ("choros_to_bigru", r"Choros$\to$BiGRU$^\dagger$", r"$\mathbf X_t$; 30-nt GLM + BiGRU (+$E_d$ on Mix)"),
     ("choros_eb", r"Choros+post", r"$\mathbf X_t,\bar{\mathbf Y}$; 30-nt GLM + RiboUnmix MAP"),
     ("codon_combat_eb", r"Codon-BatchGLM+post", r"$\mathbf X_t,\bar{\mathbf Y}$; 1-codon + RiboUnmix MAP"),
 ]
@@ -156,16 +156,23 @@ def fmt_err(e: float) -> str:
     return s[1:] if s.startswith("0") else s
 
 
-def fmt_ci_cell(mean: float | None, ci_half: float | None, *, is_best: bool, is_overlap: bool) -> str:
+def fmt_ci_cell(
+    mean: float | None,
+    ci_half: float | None,
+    *,
+    is_best: bool,
+    is_overlap: bool,
+    suffix: str = "",
+) -> str:
     if mean is None or ci_half is None or not np.isfinite(mean) or not np.isfinite(ci_half):
         return "--"
     vs = fmt(round(mean, 3))
     es = fmt_err(round(ci_half, 3))
     if is_best:
-        return rf"$\underline{{\mathbf{{{vs}}}}}{{\scriptscriptstyle\boldsymbol{{\pm}}\mathbf{{{es}}}}}$"
+        return rf"$\underline{{\mathbf{{{vs}}}}}{{\scriptscriptstyle\boldsymbol{{\pm}}\mathbf{{{es}}}}}${suffix}"
     if is_overlap:
-        return rf"$\mathbf{{{vs}}}{{\scriptscriptstyle\boldsymbol{{\pm}}\mathbf{{{es}}}}}$"
-    return rf"${vs}{{\scriptscriptstyle\pm{es}}}$"
+        return rf"$\mathbf{{{vs}}}{{\scriptscriptstyle\boldsymbol{{\pm}}\mathbf{{{es}}}}}${suffix}"
+    return rf"${vs}{{\scriptscriptstyle\pm{es}}}${suffix}"
 
 
 def _mean_ci(vec: np.ndarray) -> tuple[float, float]:
@@ -260,14 +267,24 @@ def _build_grouped_subtable_lines(
     lines.append(r"Method & Test inputs \& required prior & " + " & ".join(c[4] for c in columns) + r" \\")
     lines.append(r"\midrule")
 
+    oracle_ed_methods = {"riboformer_seqonly", "riboformer_pool", "choros_pool_expnorm", "choros_to_bigru"}
+    p1_exact_motif_methods = {"choros_pool_equal", "choros_pool_expnorm"}
+    ru_s1_keys = {"ru_s1", "ru_eq", "ru_qc"}
+    ru_s2_keys = {"ru_eq_post", "ru_qc_post"}
+
     for b_idx, (block_title, block_rows) in enumerate(blocks):
+        is_diag = (b_idx == 2)
+        title_tex = rf"\textcolor{{black!58}}{{\emph{{{block_title}}}}}" if is_diag else rf"\emph{{{block_title}}}"
         lines.append(
-            rf"\multicolumn{{{ncols + 2}}}{{@{{}}l}}{{\emph{{{block_title}}}}} \\"
+            rf"\multicolumn{{{ncols + 2}}}{{@{{}}l}}{{{title_tex}}} \\"
         )
         lines.append(rf"\cmidrule(l){{1-{ncols + 2}}}")
 
         col_highlights: list[tuple[set[str], set[str]]] = []
         for camp, pan, dep, _, _ in columns:
+            if is_diag:
+                col_highlights.append((set(), set()))
+                continue
             avail = {
                 rkey: stats[(camp, pan, dep, rkey, metric_col)]
                 for rkey, _, _ in block_rows
@@ -278,13 +295,18 @@ def _build_grouped_subtable_lines(
             if len(avail) < len(block_rows):
                 col_highlights.append((set(), set()))
                 continue
-            max_r = max(round(v[0], 3) for v in avail.values())
-            best_k = {k for k, v in avail.items() if round(v[0], 3) == max_r}
-            b_lo = min(avail[k][0] - avail[k][1] for k in best_k)
-            b_hi = max(avail[k][0] + avail[k][1] for k in best_k)
+            # Restrict winner highlighting on mixed_depth columns to E_d-free methods
+            elig = {
+                k: v for k, v in avail.items()
+                if not (camp == "mixed_depth" and k in oracle_ed_methods)
+            }
+            max_r = max(round(v[0], 3) for v in elig.values())
+            best_k = {k for k, v in elig.items() if round(v[0], 3) == max_r}
+            b_lo = min(elig[k][0] - elig[k][1] for k in best_k)
+            b_hi = max(elig[k][0] + elig[k][1] for k in best_k)
             ov_k = {
                 k
-                for k, v in avail.items()
+                for k, v in elig.items()
                 if k not in best_k and (v[0] + v[1]) >= b_lo and (v[0] - v[1]) <= b_hi
             }
             col_highlights.append((best_k, ov_k))
@@ -297,15 +319,33 @@ def _build_grouped_subtable_lines(
                 if pair is None or not np.isfinite(pair[0]):
                     cells.append(r"\pend")
                 else:
-                    cells.append(
-                        fmt_ci_cell(
-                            pair[0],
-                            pair[1],
-                            is_best=(rkey in best_k),
-                            is_overlap=(rkey in ov_k),
-                        )
+                    is_oracle = (camp == "mixed_depth" and rkey in oracle_ed_methods)
+                    mk = (
+                        r"$^\dagger$" if is_oracle
+                        else (r"$^\circ$" if (pan == "proposal1_end_motifs" and rkey in p1_exact_motif_methods) else "")
                     )
-            lines.append(f"{rlabel} & {rprior} & " + " & ".join(cells) + r" \\")
+                    cell = fmt_ci_cell(
+                        pair[0],
+                        pair[1],
+                        is_best=(rkey in best_k),
+                        is_overlap=(rkey in ov_k),
+                        suffix=mk,
+                    )
+                    cells.append(rf"\textcolor{{black!58}}{{{cell}}}" if is_diag else cell)
+            if is_diag:
+                row_prefix = r"\rowcolor{rowDiag} "
+                lbl_tex = rf"\textcolor{{black!58}}{{{rlabel}}}"
+                pri_tex = rf"\textcolor{{black!58}}{{{rprior}}}"
+            elif rkey in ru_s1_keys:
+                row_prefix = r"\rowcolor{rowS1} "
+                lbl_tex, pri_tex = rlabel, rprior
+            elif rkey in ru_s2_keys:
+                row_prefix = r"\rowcolor{rowS2} "
+                lbl_tex, pri_tex = rlabel, rprior
+            else:
+                row_prefix = ""
+                lbl_tex, pri_tex = rlabel, rprior
+            lines.append(f"{row_prefix}{lbl_tex} & {pri_tex} & " + " & ".join(cells) + r" \\")
         if b_idx + 1 < len(blocks):
             lines.append(r"\midrule")
 
@@ -625,6 +665,21 @@ def main() -> None:
             DIAGNOSTIC_HYBRID_ROWS,
         ),
     ]
+
+    if "--from-csv" in sys.argv:
+        csv_df = pd.read_csv(DATA_DIR / "competitors_core9_mean_ci.csv")
+        stats = {
+            (str(r.campaign), str(r.panel), float(r.depth), str(r.method), str(r.metric)): (
+                float(r.mean),
+                float(r.ci_half),
+            )
+            for r in csv_df.itertuples(index=False)
+        }
+        build_core9_table(stats, "pcc_L_K", TABLES_DIR / "competitors_core9_K.tex", blocks)
+        build_core9_table(stats, "pcc_L_qhat", TABLES_DIR / "competitors_core9_q.tex", blocks)
+        build_core9_table(stats, "pcc_ctx_K", TABLES_DIR / "competitors_context_K.tex", blocks)
+        print("Rebuilt competitors_core9_{K,q}.tex and competitors_context_K.tex from saved CSV.")
+        return
 
     stats = load_all_core9_stats()
     ctx_stats = compute_context_stats()

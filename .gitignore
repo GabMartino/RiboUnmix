@@ -84,6 +84,7 @@ run_log_GPU*.txt
 /Datasets/.Synthetic_*.preparing-*/
 /results_competitors/
 /results_hek293_icml/
+/results_p1_reviewer_ablations/
 /slurm_logs/
 /lumi_paper_export/
 /lumi_paper_export.tar.gz

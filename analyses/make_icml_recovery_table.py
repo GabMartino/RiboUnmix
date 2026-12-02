@@ -62,7 +62,7 @@ METHODS = [
     ("wavg", "weighted-average", "counts"),
     ("savg", "shape-average", "counts"),
     ("unity", r"$\gamma{=}1$", "seq"),
-    ("ru_qc", r"\textbf{RiboUnmix ($\pi$ QC)}", "seq"),
+    ("ru_qc", r"\textbf{RiboUnmix ($\pi$ QC, $\mathbf L_t$)}", "seq"),
     ("ru_eq", r"\textbf{RiboUnmix ($\pi$ equal, $\mathbf L_t$)}", "seq"),
     ("ru_s1", r"\textbf{RiboUnmix (Step 1, $\mathbf L'_t$)}", "seq"),
     ("unity_post", r"$\gamma{=}1$+post", "fused"),
@@ -75,12 +75,18 @@ METHOD_INPUTS = {
     "wavg": r"$\bar{\mathbf Y}$+QC",
     "savg": r"$\bar{\mathbf Y}$",
     "unity": r"$\mathbf X_t$",
-    "ru_qc": r"\textbf{$\mathbf X_t$+QC}",
+    "ru_qc": r"\textbf{$\mathbf X_t$; train QC}",
     "ru_eq": r"\textbf{$\mathbf X_t$ (no QC/$E_d$)}",
-    "ru_s1": r"\textbf{$\mathbf X_t$ (no QC/$E_d$)}",
+    "ru_s1": r"\textbf{$\mathbf X_t$; $\pi$ eq.$\to$S1}",
     "unity_post": r"$\mathbf X_t,\bar{\mathbf Y}$",
-    "ru_qc_post": r"\textbf{$\mathbf X_t,\bar{\mathbf Y}$+QC}",
-    "ru_eq_post": r"\textbf{$\mathbf X_t,\bar{\mathbf Y}$ (no QC/$E_d$)}",
+    "ru_qc_post": r"\textbf{$\mathbf X_t,\bar{\mathbf Y}$; $\pi$ QC$\to$S1$\to$S2}",
+    "ru_eq_post": r"\textbf{$\mathbf X_t,\bar{\mathbf Y}$; $\pi$ eq.$\to$S1$\to$S2}",
+}
+
+IMBALANCE_METHOD_INPUTS = {
+    "ru_eq": r"\textbf{$\mathbf X_t$; $\pi$ QC$\to\pi$ eq.}",
+    "ru_s1": r"\textbf{$\mathbf X_t$; $\pi$ QC$\to$S1}",
+    "ru_eq_post": r"\textbf{$\mathbf X_t,\bar{\mathbf Y}$; $\pi$ QC$\to$S1$\to$S2}",
 }
 
 MAIN_METHODS = [
@@ -88,7 +94,7 @@ MAIN_METHODS = [
     ("wavg", "weighted-average", "counts"),
     ("savg", "shape-average", "counts"),
     ("unity", r"$\gamma{=}1$", "seq"),
-    ("ru_qc", r"\textbf{RiboUnmix ($\pi$ QC)}", "seq"),
+    ("ru_qc", r"\textbf{RiboUnmix ($\pi$ QC, $\mathbf L_t$)}", "seq"),
     ("ru_eq", r"\textbf{RiboUnmix ($\pi$ equal, $\mathbf L_t$)}", "seq"),
     ("ru_s1", r"\textbf{RiboUnmix (Step 1, $\mathbf L'_t$)}", "seq"),
     ("unity_post", r"$\gamma{=}1$+post", "fused"),
@@ -348,7 +354,7 @@ def write_unbalanced_summary(overall_all: dict[str, pd.DataFrame]) -> None:
                 is_best=(key in best_k),
                 is_overlap=(key in ov_k),
             )
-            if d == "imbalance" and key == "ru_eq":
+            if d == "imbalance" and key in ("ru_eq", "ru_s1", "ru_eq_post"):
                 cell = cell + r"$^\ast$"
             cells.append(cell)
         lines.append(" & ".join([mlabel] + cells) + r"\\")
@@ -360,7 +366,10 @@ def write_full_target_tables(design: str, stats_df: pd.DataFrame) -> None:
     """Write full 5-panel x 3-depth/schedule x 3-regime tables with 95% CIs per target (K_t and q_bar_t)."""
     _, depths, dlabels = DESIGNS[design]
     idx_df = stats_df.set_index(["panel", "depth", "target", "regime", "method"])
-    nrows = len(METHODS)
+    # In replicate imbalance, only the QC-weighted RiboUnmix checkpoint was trained, so ru_qc_post
+    # and ru_eq_post are identical; omit the redundant duplicate row and star all QC-derived rows.
+    method_rows = [m for m in METHODS if not (design == "imbalance" and m[0] == "ru_qc_post")]
+    nrows = len(method_rows)
 
     for metric, _ in TARGETS:
         t_tag = "K" if metric == "pcc_L_K" else "q"
@@ -372,13 +381,14 @@ def write_full_target_tables(design: str, stats_df: pd.DataFrame) -> None:
 
         cols = [(metric, d, r) for d in depths for r, _ in REGIMES]
         for pi, (_, plabel) in enumerate(PANELS):
-            highlights = {c: _column_highlights(idx_df, plabel, c[1], c[0], c[2], METHODS) for c in cols}
-            for mi, (key, mlabel, _) in enumerate(METHODS):
+            highlights = {c: _column_highlights(idx_df, plabel, c[1], c[0], c[2], method_rows) for c in cols}
+            for mi, (key, mlabel, _) in enumerate(method_rows):
                 if mi in (3, 7):
                     lines.append(r"\cmidrule(l){2-12}")
                 first = rf"\multirow{{{nrows}}}{{*}}{{{plabel}}}" if mi == 0 else ""
-                label_out = mlabel + (r"$^\ast$" if design == "imbalance" and key == "ru_eq" else "")
-                inp_out = METHOD_INPUTS[key]
+                is_imb_derived = (design == "imbalance") and (key in ("ru_eq", "ru_s1", "ru_eq_post"))
+                label_out = mlabel + (r"$^\ast$" if is_imb_derived else "")
+                inp_out = IMBALANCE_METHOD_INPUTS[key] if is_imb_derived else METHOD_INPUTS[key]
                 cells = []
                 for c in cols:
                     row = idx_df.loc[(plabel, c[1], c[0], c[2], key)]

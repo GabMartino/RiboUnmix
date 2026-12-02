@@ -148,14 +148,14 @@ def main() -> None:
         ("MIDRULE", "", ""),
         (r"Uncorrected BiGRU ($\boldsymbol\gamma\equiv 1$)", r"$\mathbf X_t$ (no $\boldsymbol\gamma$)", "unity__L"),
         (r"$\gamma{=}1$+post", r"$\mathbf X_t,\bar{\mathbf Y}$ (no $\boldsymbol\gamma$)", "unity_post"),
-        (r"\textbf{RiboUnmix ($\boldsymbol\pi$ equal)}", r"\textbf{$\mathbf X_t$ only (no QC/motifs)}", "ru_equal__L"),
-        (r"\textbf{RiboUnmix ($\boldsymbol\pi$ QC)}", r"\textbf{$\mathbf X_t$ only; train QC}", "ru_qc__L"),
-        (r"\textbf{RiboUnmix ($\mathbf L'_t$, Step 1)}", r"\textbf{$\mathbf X_t$ only (no QC/motifs)}", "ru_equal__L_prime"),
-        (r"\textbf{RiboUnmix + post (Step 2)}", r"\textbf{$\mathbf X_t,\bar{\mathbf Y}$ (no QC/motifs)}", "ru_post"),
+        (r"\textbf{RiboUnmix ($\boldsymbol\pi$ equal, $\mathbf L_t$)}", r"\textbf{$\mathbf X_t$ only (no QC/motifs)}", "ru_equal__L"),
+        (r"\textbf{RiboUnmix ($\boldsymbol\pi$ QC, $\mathbf L_t$)}", r"\textbf{$\mathbf X_t$ only; train QC}", "ru_qc__L"),
+        (r"\textbf{RiboUnmix (Step 1, $\mathbf L'_t$)}", r"\textbf{$\mathbf X_t$; $\pi$ eq.$\to$S1 (no QC)}", "ru_equal__L_prime"),
+        (r"\textbf{RiboUnmix+post (Step 2)}", r"\textbf{$\mathbf X_t,\bar{\mathbf Y}$; S1$\to$S2 (no QC)}", "ru_post"),
     ]
     r1_lines = [
         r"\begin{table}[!htbp]",
-        r"\caption{\textbf{Experiment R1: Cross-laboratory sequence-profile convergence} on untouched test transcripts ($N{=}1{,}574$) across four balanced cluster-disjoint HEK293 panels (\textbf{R1a}, mean over $\binom{4}{2}=6$ disjoint panel pairs) and across the deliberate protocol-clash split (\textbf{R1b}, $D{=}31$ poly(A)/template-switching/MNase/RNase~A+T libraries vs.\ $D{=}25$ NEXTflex~4N/TruSeq/UMI/RNase~I libraries). Values are mean $\pm$ 95\% CI across test genes; \pend{} marks neural runs currently in progress.}",
+        r"\caption{\textbf{Experiment R1: Cross-laboratory sequence-profile convergence} on untouched test transcripts ($N{=}1{,}574$) across four balanced cluster-disjoint HEK293 panels (\textbf{R1a}, mean over $\binom{4}{2}=6$ disjoint panel pairs) and across the deliberate protocol-clash split (\textbf{R1b}, $D{=}31$ poly(A)/template-switching/MNase/RNase~A+T libraries vs.\ $D{=}25$ NEXTflex~4N/TruSeq/UMI/RNase~I libraries). Canonical Step~1 ($\text{S1}$) reweights the $\boldsymbol\pi$ equal checkpoint ($\mathbf L_t\to\mathbf L'_t$) and Step~2 ($\text{S2}$) chains NB2-MAP directly after Step~1. Values are mean $\pm$ 95\% CI across test genes; \pend{} marks neural runs currently in progress.}",
         r"\label{tab:hek293_r1}",
         r"\centering\scriptsize",
         r"\setlength{\tabcolsep}{3.0pt}",
@@ -198,8 +198,8 @@ def main() -> None:
         ("MIDRULE", "", ""),
         (r"Uncorrected BiGRU ($\boldsymbol\gamma\equiv 1$)", r"$\mathbf X_t$ (no $\boldsymbol\gamma$)", "unity__L"),
         (r"$\gamma{=}1$+post", r"$\mathbf X_t,\bar{\mathbf Y}^{\mathrm{thin}}$ (no $\boldsymbol\gamma$)", "unity_post"),
-        (r"\textbf{RiboUnmix ($\mathbf L'_t$, Step 1)}", r"\textbf{$\mathbf X_t$ only (no QC/counts)}", "ru_equal__L_prime"),
-        (r"\textbf{RiboUnmix + post (Step 2)}", r"\textbf{$\mathbf X_t,\bar{\mathbf Y}^{\mathrm{thin}}$ (no QC/motifs)}", "ru_post"),
+        (r"\textbf{RiboUnmix (Step 1, $\mathbf L'_t$)}", r"\textbf{$\mathbf X_t$; $\pi$ eq.$\to$S1 (no QC)}", "ru_equal__L_prime"),
+        (r"\textbf{RiboUnmix+post (Step 2)}", r"\textbf{$\mathbf X_t,\bar{\mathbf Y}^{\mathrm{thin}}$; S1$\to$S2 (no QC)}", "ru_post"),
     ]
     ps = [0.02, 0.05, 0.10, 0.25, 1.00]
     r3_lines = [
@@ -237,9 +237,9 @@ def main() -> None:
         (r"Choros + EB", r"$\mathbf X_t,\bar{\mathbf Y}$; 30-nt+EB", "choros_eb"),
         ("MIDRULE", "", ""),
         (r"Uncorrected BiGRU ($\boldsymbol\gamma\equiv 1$)", r"$\mathbf X_t$ (no $\boldsymbol\gamma$)", "unity__L"),
-        (r"\textbf{RiboUnmix ($\boldsymbol\pi$ equal)}", r"\textbf{$\mathbf X_t$ only (no QC/counts)}", "ru_equal__L"),
-        (r"\textbf{RiboUnmix ($\boldsymbol\pi$ QC)}", r"\textbf{$\mathbf X_t$ only; train QC}", "ru_qc__L"),
-        (r"\textbf{RiboUnmix ($\mathbf L'_t$, Step 1)}", r"\textbf{$\mathbf X_t$ only (no QC/counts)}", "ru_equal__L_prime"),
+        (r"\textbf{RiboUnmix ($\boldsymbol\pi$ equal, $\mathbf L_t$)}", r"\textbf{$\mathbf X_t$ only (no QC/counts)}", "ru_equal__L"),
+        (r"\textbf{RiboUnmix ($\boldsymbol\pi$ QC, $\mathbf L_t$)}", r"\textbf{$\mathbf X_t$ only; train QC}", "ru_qc__L"),
+        (r"\textbf{RiboUnmix (Step 1, $\mathbf L'_t$)}", r"\textbf{$\mathbf X_t$; $\pi$ eq.$\to$S1 (no QC)}", "ru_equal__L_prime"),
     ]
     r4_lines = [
         r"\begin{table}[!htbp]",

@@ -399,7 +399,7 @@ def prepare(design_path: Path, root: Path, *, smoke_transcripts: int | None = No
         return {"tasks": tasks, "encoding": encoding}
     if root.exists():
         raise FileExistsError(f"Campaign root already exists: {root}. Use --status or --run-task; do not overwrite it.")
-    if not source.get("complete") or source.get("smoke_only") or source.get("occupancy_scale") != "mean_one_before_capture":
+    if not source.get("complete") or (source.get("smoke_only") and smoke_transcripts is None) or source.get("occupancy_scale") != "mean_one_before_capture":
         raise ValueError("Need completed mean-one-before-capture TASEP generation")
     allow_imbalanced_replicas = bool(design.get("allow_imbalanced_replicas", False))
     if (not allow_imbalanced_replicas and source.get("replica_exposures", [1, 1]) != [1, 1]) or source["nb2_alpha"] != 0.1:
